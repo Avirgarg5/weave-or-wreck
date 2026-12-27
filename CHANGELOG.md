@@ -6,9 +6,9 @@ project stays readable: what was built, why, and what must not be broken later.
 ## Files and where they live
 
 - `index.html` in this repository is the whole game: one self-contained file (three.js inline, car
-  models inline as base64 glTF). The site serves it at https://weaveorwreck.github.io/weave-or-wreck/
+  models inline as base64 glTF). The site serves it at https://avirgarg5.github.io/weave-or-wreck/
 - `WeaveOrWreck.apk` in this repository is the Android build of the same file. Same URL directory,
-  so the download link is https://weaveorwreck.github.io/weave-or-wreck/WeaveOrWreck.apk
+  so the download link is https://avirgarg5.github.io/weave-or-wreck/WeaveOrWreck.apk
 - `patch_v11.py` is the patch script that produced 1.1 from 1.0. It asserts every anchor it replaces,
   so it either applies cleanly or fails loudly. Use it, do not hand-edit the 1.6 MB file.
 
@@ -37,6 +37,33 @@ sometimes offering to send it for checking. That is Android's standard behaviour
 APK, including well-behaved ones. It is not a sign that this build is broken, and nothing on the site
 can suppress it. The only way to remove it is a Play Store listing, which needs a one-time developer
 fee and is not part of this project.
+
+## 2.1.0 - 27 December 2026
+
+Cars you can tell apart, and a garage that shows what you bought.
+
+- **Fourteen colours.** The palette went from eight to fourteen, including a true white and a lime,
+  so two players are unlikely to pick the same paint.
+- **Designs.** Every car can now carry one of four body designs: plain, twin stripe, side flash or
+  roundel. The design is painted into the car's own texture, so it follows the bodywork in the
+  showroom, on the home screen and in the race rather than sitting on top as a decal. The choice is
+  saved per car.
+- **The preview reads at a glance.** Speed is now a large number above its bar instead of a small
+  label inline with it, so the one stat that matters in a race is legible before you buy.
+- **What you own is listed.** The preview carries an UPGRADES list showing ENGINE, TURBO, TYRES,
+  SUSPENSION, BODY and NITRO with the level bought out of five, or a line naming them when nothing
+  is owned yet.
+- **Nitro is an upgrade.** NITRO joins the upgrade list, five levels, 900 coins for the first. Each
+  level adds a nitro charge at the start of a race, and the race HUD shows the charge as a pill.
+- **Landscape garage.** The colour and design rows get their own cell under the preview instead of
+  overlapping the stats, and the preview column scrolls on short screens.
+- **Fixed before release:** RACE3D.start runs in its own scope and cannot see SAVE. Reading the
+  upgrade state there threw on every race start and silently dropped the game to the flat 2D race.
+  Values it needs now arrive through its opts object. Any future patch to RACE3D.start must do the
+  same.
+- md5 `20a4920745e1aedf037e79e9c78ad012`, 1,508,629 bytes.
+- Android: versionCode 8, versionName 2.1.0, signed with the same release key
+  (SHA-256 `6FCB36E5...DA14F`), 2,585,730 bytes.
 
 ## 2.0.0 - 26 December 2026
 
@@ -312,7 +339,7 @@ One ad, and only where it belongs.
   creatives in both, which is not acceptable on this game. The only ad left is the 320x50 banner
   fixed to the bottom of the site page (Adsterra unit 32898966).
 - APK: versionName 1.3, versionCode 4, same release key. When the phone is online the app opens
-  https://weaveorwreck.github.io/weave-or-wreck/?app=1 and plays there, so the ad comes from the
+  https://avirgarg5.github.io/weave-or-wreck/?app=1 and plays there, so the ad comes from the
   approved domain. When it is offline, or the page does not load within 7 seconds, it plays the
   bundled copy at `file:///android_asset/index.html`, which contains no ad code at all. The bundled
   copy is the 1.1 game file unchanged, so the app is fully playable with no network.
