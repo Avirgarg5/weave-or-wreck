@@ -38,6 +38,29 @@ APK, including well-behaved ones. It is not a sign that this build is broken, an
 can suppress it. The only way to remove it is a Play Store listing, which needs a one-time developer
 fee and is not part of this project.
 
+## 2.1.4 - 27 December 2026
+
+Frames back, and the player gets the choice. 2.1.3 raised the resolution, which was the right call
+for sharpness and the wrong one for an A06, so this build pays the cost out of the pass instead.
+
+- **The post-processing chain is off at tier 0.** Not a smaller buffer, off: tier 0 renders straight
+  to the screen at full pixel ratio. A plain full-resolution frame reads better on a weak phone than
+  a bloom pass over a downscaled one, and that pass was the largest single cost in the frame. It
+  stays on at tier 1 and above.
+- **A quality switch on the home screen: SMOOTH and SHARP.** It sets the tier directly instead of
+  letting the frame probe guess, it remembers the choice, and it defaults to SMOOTH. Smooth pins tier
+  0 and never promotes; sharp opens at tier 2 and still steps down if the frame rate collapses.
+- **The build is on screen.** The home footer shows the running build, `v2.1.4`, next to the switch,
+  so there is no guessing which build a phone is on.
+- **Caching at the source.** The head carries no-cache meta tags and the page fetches a deployed
+  `VERSION.txt` with cache disabled; if that version differs from the running build it reloads once
+  through a unique URL, so a cached copy cannot keep a phone on an old build again. GitHub Pages
+  itself sends `cache-control: max-age=600` with an etag, which is what let a stale copy survive.
+- Measured at tier 0, 3x device ratio, 390x844: buffer 487x1055, 198 draw calls, 195,990 triangles,
+  post chain not run. The same scene in 2.1.3 ran the pass on top of that.
+- md5 `cb595d85d65e5e279af664cb165f0347`, 1,515,485 bytes.
+- Android: versionCode 12, versionName 2.1.4, same release key.
+
 ## 2.1.3 - 27 December 2026
 
 Sharpness back, and one suspected cause of an upside-down render on Android.

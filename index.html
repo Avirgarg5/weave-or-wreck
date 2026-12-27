@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
 <script>try{ if(/skipname/.test(location.search)){ localStorage.setItem("wowName_asked","1"); localStorage.setItem("wowCtl","1"); } }catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#05070d" />
@@ -693,6 +696,10 @@
   body:not(.portrait) #hprev{width:190px;height:96px;}
   body:not(.portrait) #hdaily{grid-column:1;grid-row:5;align-self:end;margin:0;}
 
+  #wowq{display:inline-flex;gap:5px;align-self:center;}
+  #wowq button{font:800 9px/1 inherit;letter-spacing:.12em;padding:6px 8px;border-radius:8px;border:1px solid rgba(120,200,255,.30);background:rgba(10,20,34,.55);color:#b9cdea;cursor:pointer;}
+  #wowq button.on{background:rgba(49,230,255,.22);border-color:rgba(49,230,255,.80);color:#eaf7ff;}
+  #wowbuild{font-size:9px;letter-spacing:.16em;font-weight:800;color:rgba(196,214,242,.42);align-self:center;}
   #gl{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:1;background:#05070f;transform:translateZ(0);will-change:transform;backface-visibility:hidden;}
   #glbar{position:fixed;left:9%;right:9%;top:50px;height:14px;border-radius:7px;background:rgba(6,12,22,.80);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 16px rgba(49,230,255,.40),0 2px 10px rgba(0,0,0,.55);
     display:none;z-index:6;}
@@ -787,6 +794,18 @@
   #home .hfoot{gap:8px;flex-wrap:wrap}
   #home .hfoot button,#home .hfoot a{opacity:.75;font-size:10px;letter-spacing:.12em}
 </style>
+<script>
+/* The deployed VERSION.txt is the source of truth. If this page is an older build than the one
+   deployed, reload once through a unique URL so the browser cannot serve its cached copy.
+   GitHub Pages sends cache-control max-age=600 and Chrome on Android keeps files far longer. */
+(function(){try{
+  fetch('VERSION.txt',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+    t=(t||'').trim(); if(!t||t===window.RACE_BUILD) return;
+    if(/[?&]v=/.test(location.search)) return;
+    location.replace(location.pathname+'?v='+encodeURIComponent(t)+'&t='+Date.now());
+  }).catch(function(){});
+}catch(e){}})();
+</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -846,6 +865,8 @@
     <div class="hthemes"><span class="hlbl">THEME</span><div id="hthpal"></div></div>
     <button id="homehow">HOW TO PLAY</button><a id="wowdl" href="https://avirgarg5.github.io/weave-or-wreck/WeaveOrWreck.apk" download="WeaveOrWreck.apk" rel="noopener"><i>&#8615;</i>ANDROID APP</a>
     <button id="wowsug" type="button" aria-label="Send a suggestion"><i>&#128161;</i>SUGGEST</button>
+    <div id="wowq"><button type="button" data-q="smooth">SMOOTH</button><button type="button" data-q="sharp">SHARP</button></div>
+    <span id="wowbuild"></span>
     <div id="wowcredit"></div>
   </div>
  </div>
@@ -6751,7 +6772,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.3";window.RACE_BUILD_DATE="2026-12-27";</script>
+<script>window.RACE_BUILD="2.1.4";window.RACE_BUILD_DATE="2026-12-27";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -8304,7 +8325,9 @@ function gfxRender(renderer, scene, cam) {
   /* only the game canvas gets the post chain: the hero and showroom renderers feed small
      cards and panels, and running them through it shifted their tone */
   var isMain = (typeof R !== "undefined" && R && R.renderer === renderer);
-  if (GFX.disabled || window.__gfxNoPost || !isMain) { renderer.render(scene, cam); return; }
+  /* tier 0 renders straight to the screen: on a weak phone a plain full-resolution frame reads
+     better than a bloom pass over a smaller one, and the pass is the biggest single saving here */
+  if (GFX.disabled || window.__gfxNoPost || !isMain || (typeof R !== "undefined" && R && R.tier === 0)) { renderer.render(scene, cam); return; }
   var st = gfxState(renderer);
   if (!st.ok) { renderer.render(scene, cam); return; }
   try {
@@ -9852,6 +9875,9 @@ function gfxSunScreen(renderer, cam) {
     R.cam.updateProjectionMatrix();
   }
 
+  function qualityPref() {
+    try { return localStorage.getItem("wowQuality") === "sharp" ? "sharp" : "smooth"; } catch (e) { return "smooth"; }
+  }
   function setTier(n) {
     if (R.tier === n) return;
     R.tier = n;
@@ -9924,9 +9950,13 @@ function gfxSunScreen(renderer, cam) {
       if (fpsN >= 8) { window.__fps = Math.round(fpsAcc / fpsN); fpsAcc = 0; fpsN = 0; }
     }
     if (window.__fps) {
+      var _q = qualityPref();
       if (!R.tierSet) {
         R.tierSet = true;
-        setTier(window.__fps >= 50 ? 1 : 0);          /* start conservative: never open at tier 2 */
+        /* the player's own choice wins over the probe: Smooth pins tier 0, Sharp opens at tier 2 */
+        setTier(_q === "sharp" ? 2 : 0);
+      } else if (_q === "smooth") {
+        if (R.tier !== 0) setTier(0);
       } else if (R.tier === 1 && window.__fps >= 52 && S.t > 2.5) setTier(2);
       else if (R.tier === 2 && window.__fps < 34) setTier(1);
       else if (R.tier === 1 && window.__fps < 26) setTier(0);
@@ -10576,8 +10606,31 @@ function gfxSunScreen(renderer, cam) {
     }, true);
   })();
 
-  window.RACE3D = {
+  (function(){try{
+  var el=document.getElementById("wowbuild");
+  if(el) el.textContent="v"+(window.RACE_BUILD||"");
+  var q=document.getElementById("wowq");
+  if(q){
+    var paint=function(){
+      var cur="smooth";
+      try{ cur=localStorage.getItem("wowQuality")==="sharp"?"sharp":"smooth"; }catch(e){}
+      [].forEach.call(q.querySelectorAll("button"),function(b){ b.className = (b.getAttribute("data-q")===cur)?"on":""; });
+    };
+    q.addEventListener("click",function(ev){
+      var b=ev.target&&ev.target.closest?ev.target.closest("button[data-q]"):null;
+      if(!b) return;
+      var v=b.getAttribute("data-q");
+      try{ localStorage.setItem("wowQuality",v); }catch(e){}
+      paint();
+      try{ if(window.RACE3D&&window.RACE3D.setTier) window.RACE3D.setTier(v==="sharp"?2:0); }catch(e){}
+    });
+    paint();
+  }
+}catch(e){}})();
+window.RACE3D = {
     start: start,
+    setTier: setTier,
+    qualityPref: qualityPref,
     stop: stop,
     freeze: freeze,
     resize: resize,
