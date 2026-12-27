@@ -38,6 +38,29 @@ APK, including well-behaved ones. It is not a sign that this build is broken, an
 can suppress it. The only way to remove it is a Play Store listing, which needs a one-time developer
 fee and is not part of this project.
 
+## 2.1.1 - 27 December 2026
+
+The stutter fix. The game was opening every race at its heaviest settings and only stepping down
+after a few seconds, which reads as a hang when a race starts.
+
+- **Tier decided from the first frames.** The frame-rate sample window went from 30 frames to 8 and
+  the three-second delay before the first decision is gone. The first decision is now conservative:
+  the game opens at tier 1 at best and at tier 0 below 50 fps, and only promotes to tier 2 after two
+  and a half seconds at 52 fps or better. It never opens at the heaviest tier.
+- **Resolution follows the tier.** Device pixel ratio is 1.0 at tier 0, 1.25 at tier 1 and at most
+  1.5 at tier 2, so the weakest devices draw a third of the pixels the heaviest path does.
+- **Shadow map follows the tier.** 512 below tier 2 instead of always 1024, and the map is released
+  so it rebuilds at the new size.
+- **Cars are merged.** Each car's static parts are merged into one mesh per material, with wheels,
+  exhaust flames, the ground glow and the contact shadow left out because they animate. The player
+  car went from 63 meshes to 53 and triangles per frame fell by about 32,000.
+- **Trim on the weakest tier.** Ground rings, the headlight cone, the per-car glow and the contact
+  shadow switch off below tier 1.
+- Measured in a race with four rivals: 197 draw calls and 303,105 triangles before, 124 draw calls
+  and 204,834 triangles on the low tier after, with the race canvas at 390x844 instead of 585x1266.
+- md5 `e93c0d1a4bcdd9a1ce19301fa9519505`, 1,511,691 bytes.
+- Android: versionCode 9, versionName 2.1.1, same release key, 2,589,826 bytes.
+
 ## 2.1.0 - 27 December 2026
 
 Cars you can tell apart, and a garage that shows what you bought.
