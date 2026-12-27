@@ -693,7 +693,7 @@
   body:not(.portrait) #hprev{width:190px;height:96px;}
   body:not(.portrait) #hdaily{grid-column:1;grid-row:5;align-self:end;margin:0;}
 
-  #gl{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:1;background:#05070f;}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:1;background:#05070f;transform:translateZ(0);will-change:transform;backface-visibility:hidden;}
   #glbar{position:fixed;left:9%;right:9%;top:50px;height:14px;border-radius:7px;background:rgba(6,12,22,.80);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 16px rgba(49,230,255,.40),0 2px 10px rgba(0,0,0,.55);
     display:none;z-index:6;}
   #glbar.on{display:block;}
@@ -6751,7 +6751,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.2";window.RACE_BUILD_DATE="2026-12-27";</script>
+<script>window.RACE_BUILD="2.1.3";window.RACE_BUILD_DATE="2026-12-27";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -8260,7 +8260,7 @@ function gfxState(renderer) {
 function gfxResize(renderer, st) {
   var w = Math.max(2, Math.floor(renderer.domElement.width));
   var h = Math.max(2, Math.floor(renderer.domElement.height));
-  var scale = (typeof R !== "undefined" && R.tier === 0) ? 0.72 : 1.0;
+  var scale = 1.0;   /* full buffer at every tier: a 0.72 upscale on tier 0 was defeating the dpr floor */
   var rw = Math.max(2, Math.floor(w * scale)), rh = Math.max(2, Math.floor(h * scale));
   if (st.rt && st.w === rw && st.h === rh) return;
   if (st.rt) st.rt.dispose();
@@ -9858,7 +9858,7 @@ function gfxSunScreen(renderer, cam) {
     window.__tier = n;
     try {
       if (R.renderer) {
-        R.renderer.setPixelRatio(n === 0 ? 1 : (n === 1 ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 1.5)));
+        R.renderer.setPixelRatio(n === 0 ? Math.min(window.devicePixelRatio || 1, 1.25) : (n === 1 ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2)));
         R.renderer.shadowMap.enabled = n >= 2;
         if (R.scene) R.scene.traverse(function (o) {
           if (!o.material) return;

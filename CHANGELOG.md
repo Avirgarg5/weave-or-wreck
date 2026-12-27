@@ -38,6 +38,28 @@ APK, including well-behaved ones. It is not a sign that this build is broken, an
 can suppress it. The only way to remove it is a Play Store listing, which needs a one-time developer
 fee and is not part of this project.
 
+## 2.1.3 - 27 December 2026
+
+Sharpness back, and one suspected cause of an upside-down render on Android.
+
+- **Pixel ratio floor raised.** Tier 0 now uses min(devicePixelRatio, 1.25), tier 1 min(dpr, 1.5) and
+  tier 2 min(dpr, 2). Tier 0 used to force 1.0, so a 3x phone drew a 390-wide buffer across a
+  720-wide screen, which is the soft look the phone reported.
+- **The post chain runs at the full buffer.** It rendered at 72 percent of the drawing buffer on
+  tier 0 and upscaled, which defeats the pixel ratio raise; now it is 100 percent at every tier. The
+  frames this costs come out of draw calls and effects in the next pass, not out of resolution.
+- **The 3D canvas sits on its own composited layer.** `#gl` gets translateZ(0), will-change: transform
+  and backface-visibility: hidden. This is one isolated change aimed at a report of the 3D scene
+  rendering rotated 180 degrees on a Galaxy A06 5G in Chrome, portrait, mid-race, with the HUD
+  upright. It does not reproduce on desktop Chrome at a 390x844 mobile viewport or on Appetize's
+  Pixel 7 / Android 13, so this is a test rather than a proven fix. If the flip survives it, the next
+  single change is the WebGL context's high-performance power preference.
+- Verified at tier 0 with a 3x device ratio at 390x844: buffer 487x1055, post chain at full buffer,
+  race renders upright, no shader errors, HUD correct.
+- md5 `9b8d60f821f0a6942af30c9ea1f64ca9`, 1,512,591 bytes.
+- Android: versionCode 11, versionName 2.1.3, same release key, 2,589,826 bytes, md5
+  `fc1724c3e4e29fb8d8213f3c257e012d`.
+
 ## 2.1.2 - 27 December 2026
 
 The slow-motion fix. On a phone that could not hold 60 fps the race ran in slow motion: each frame's
