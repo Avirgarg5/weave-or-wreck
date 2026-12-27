@@ -38,6 +38,29 @@ APK, including well-behaved ones. It is not a sign that this build is broken, an
 can suppress it. The only way to remove it is a Play Store listing, which needs a one-time developer
 fee and is not part of this project.
 
+## 2.1.2 - 27 December 2026
+
+The slow-motion fix. On a phone that could not hold 60 fps the race ran in slow motion: each frame's
+delta was clamped to 50 ms, so at 15 fps the game advanced 0.75 s of race per second of real time, and
+at 5 fps barely a quarter of one. Distance, rivals and the clock all slowed together, which is why it
+read as a sluggish race rather than as a bug.
+
+- **Fixed timestep with an accumulator.** The simulation now always advances in slices of 1/60 s taken
+  from real elapsed time, so a slow phone plays at the same real-world speed as a fast one.
+- **At most four slices per frame.** Anything beyond that is dropped, which caps how far the world can
+  jump in one long frame and keeps the game from spiralling on a device that cannot keep up.
+- **A hidden tab cannot fast-forward the race.** Raw elapsed time is capped at 0.25 s per frame.
+- Measured at a forced 15 fps: simulation seconds per wall-clock second were 0.75 before and 1.00
+  after, counting the game's own simulation clock, with the renderer stubbed so the number is not
+  about drawing.
+- Checked in the fixed-step build: a collision still registers and cuts speed (18.7 to 7.2 m/s), the
+  nitro pickup still fires, the finish line still triggers, and a deliberately blocked 500 ms frame
+  did not tunnel the car through a rival. The collision checks ran at about 18 m/s; top-speed
+  tunnelling is not separately proven.
+- md5 `7b68f23f9f94309e98b3dc709be429f3`, 1,512,442 bytes.
+- Android: versionCode 10, versionName 2.1.2, same release key, 2,589,826 bytes, md5
+  `c0cc70945e9d11fa6b1ee7af7ccf0766`.
+
 ## 2.1.1 - 27 December 2026
 
 The stutter fix. The game was opening every race at its heaviest settings and only stepping down

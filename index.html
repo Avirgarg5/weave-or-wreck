@@ -6751,7 +6751,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.1";window.RACE_BUILD_DATE="2026-12-27";</script>
+<script>window.RACE_BUILD="2.1.2";window.RACE_BUILD_DATE="2026-12-27";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -9909,11 +9909,16 @@ function gfxSunScreen(renderer, cam) {
   }
 
   var fpsAcc = 0, fpsN = 0;
+  /* Fixed-timestep simulation. The sim always advances in STEP-sized slices accumulated from
+     real elapsed time, so a slow phone plays at the same real-world speed as a fast one instead
+     of falling into slow motion. At most MAXSTEPS slices run per frame; anything beyond that is
+     dropped, which caps how far the world can jump in one frame (no tunnelling) and keeps the
+     game from spiralling on a device that cannot keep up. */
+  var SIM_STEP = 1 / 60, SIM_MAXSTEPS = 4, simAcc = 0;
   function loop() {
     R.raf = requestAnimationFrame(loop);
     if (!R.on) return;
     var raw = R.clock.getDelta();
-    var dt = Math.min(0.05, raw);
     if (raw > 0) {
       fpsAcc += 1 / raw; fpsN++;
       if (fpsN >= 8) { window.__fps = Math.round(fpsAcc / fpsN); fpsAcc = 0; fpsN = 0; }
@@ -9926,7 +9931,11 @@ function gfxSunScreen(renderer, cam) {
       else if (R.tier === 2 && window.__fps < 34) setTier(1);
       else if (R.tier === 1 && window.__fps < 26) setTier(0);
     }
-    update(dt);
+    if (raw > 0.25) raw = 0.25;             /* a tab that was hidden must not fast-forward the race */
+    simAcc += raw;
+    var steps = 0;
+    while (simAcc >= SIM_STEP && steps < SIM_MAXSTEPS) { update(SIM_STEP); simAcc -= SIM_STEP; steps++; }
+    if (simAcc > SIM_STEP * SIM_MAXSTEPS) simAcc = 0;
     if (S.sun && R.tier >= 2 && S.me) {
       var carP = TRK.world(S.dist, S.off);
       var fX = Math.sin(carP.th), fZ = -Math.cos(carP.th);
