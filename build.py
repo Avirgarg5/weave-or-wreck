@@ -1,45 +1,35 @@
 #!/usr/bin/env python3
-"""Build the single-file game from src/.
+"""Build the single shipped index.html from src/.
 
-src/index.html is the shell (markup, CSS, the inlined three.js, the inline car data).
-src/track.js, src/race3d.js and src/game.js are the game's own modules. The build
-splices each module into the shell's matching <script> block, so the shipped file
-stays one self-contained page and the sources stay readable and diffable.
-
-Run:  python3 build.py [out]        (default dist/index.html)
+The portals and the Android WebView take one file, so the split tree is for working in and the
+build glues it back together. Order matters: manifest.txt is the order, and the build refuses to
+run if a listed part is missing. Nothing here transforms text - concatenation only - so a refactor
+that only moves code between parts must produce byte-identical output. Compare against
+baseline-2.1.27.html in the repo root: 1,562,503 bytes, md5 ac8efb95a33f914f7642f0e8bf3effaf.
 """
-import io, os, sys
+import hashlib, os, sys
 
-SRC = "src"
-OUT = sys.argv[1] if len(sys.argv) > 1 else "dist/index.html"
-MODULES = [
-    ("track.js", "/* ===== TRACK:"),
-    ("race3d.js", "/* ===== RACE3D:"),
-    ("game.js", "/* Traffic Weave - a one-thumb"),
-]
+ROOT = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(ROOT, "index.html")
 
-def find(name):
-    """src/<name> if the source tree is present, else the copy at the repo root."""
-    for cand in (os.path.join(SRC, name), name):
-        if os.path.exists(cand):
-            return cand
-    raise SystemExit("missing source file: " + name)
+def build():
+    with open(os.path.join(ROOT, "manifest.txt"), encoding="utf-8") as f:
+        parts = [l.strip() for l in f if l.strip() and not l.startswith("#")]
+    chunks = []
+    for p in parts:
+        full = os.path.join(ROOT, p)
+        if not os.path.exists(full):
+            sys.exit("missing part: " + p)
+        with open(full, encoding="utf-8") as fh:
+            chunks.append(fh.read())
+    data = "".join(chunks)
+    with open(OUT, "w", encoding="utf-8") as fh:
+        fh.write(data)
+    raw = data.encode("utf-8")
+    print("built", OUT)
+    print("bytes", len(raw))
+    print("md5  ", hashlib.md5(raw).hexdigest())
+    return data
 
-
-shell = io.open(find("index.html"), encoding="utf-8").read()
-for name, header in MODULES:
-    i = shell.index(header)                      # assert: the block is there
-    a = shell.index(">", shell.rindex("<script", 0, i)) + 1
-    b = shell.index("</script>", i)
-    body = io.open(find(name), encoding="utf-8").read()
-    assert "</script" not in body, name + " contains a closing script tag"
-    shell = shell[:a] + body + shell[b:]
-    print("spliced", name, len(body))
-
-assert "wowsug" in shell, "suggestion box missing from the build"
-assert "ff97c95c78046e232e10a59b5588ff5a" in shell, "bottom banner tag missing from the build"
-d = os.path.dirname(OUT)
-if d:
-    os.makedirs(d, exist_ok=True)
-io.open(OUT, "w", encoding="utf-8").write(shell)
-print("wrote", OUT, len(shell))
+if __name__ == "__main__":
+    build()

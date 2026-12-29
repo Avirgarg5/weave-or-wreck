@@ -1,0 +1,11 @@
+# Order matters: the shipped bundle is these parts concatenated verbatim, in this order.
+# Names are flat because the GitHub web uploader cannot create subfolders. The folder each part
+# belongs to is in the comment beside it. Rename to src/<folder>/<name> once a git client route exists.
+core-00-head.html        # src/core/      doctype, head open, easing helper, skip-name, meta
+ui-10-style-body.html    # src/ui/        the whole stylesheet, body open, canvases, HUD markup
+vendor-20-libs.html      # src/vendor/    CrazyGames SDK, three.js, buffer helpers
+core-30-engine.html      # src/core/      build string, glb manifest, track
+screens-40-race.html     # src/screens/   RACE3D, the 3D race
+screens-41-dodge.html    # src/screens/   Traffic Weave, the 2D dodge
+ui-50-ui.html            # src/ui/        controls, how-to, rotate, name, suggestion, daily run
+ui-60-story.html         # src/ui/        stage card, fps readout, reel, story opening, close
