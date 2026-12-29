@@ -1,0 +1,50 @@
+/* ------------------------------------------------------------ race lobby */
+  var elLobby = document.getElementById("lobby");
+  var elRaceRes = document.getElementById("raceres");
+
+  function openLobby() { return; }
+  function closeLobby() { return; }
+  function renderSeats(filled) {
+    var box = document.getElementById("lseats");
+    var room = document.getElementById("lroom");
+    if (room) room.textContent = RACE.room ? "ROOM " + RACE.room : "";
+    if (!box) return;
+    box.innerHTML = "";
+    for (var i = 0; i < RACE.maxPlayers; i++) {
+      var s = document.createElement("div");
+      s.className = "seat" + (i === 0 ? " me" : "") + (i < filled ? " filled" : "");
+      s.textContent = i === 0 ? "YOU" : (i < filled ? "BOT " + i : "OPEN");
+      box.appendChild(s);
+    }
+  }
+  function lobbyNote(t) {
+    var note = document.getElementById("lnote");
+    if (note) note.textContent = t;
+  }
+  function lobbyStart(ms, seats) {
+    setTimeout(function () {
+      if (G.mode !== "lobby") return;
+      /* tell the room before the lights go out, or a joined player waits forever */
+      var startAt = Date.now() + 3400;
+      if (NET.role === "host" && NET.code) {
+        var sendRoster = function () {
+          netPub(TOPIC + NET.code + "/down", { t: "roster", r: netRoster(), tk: RACE.trackId || 0, st: startAt });
+        };
+        sendRoster();
+        setTimeout(sendRoster, 500);
+        setTimeout(sendRoster, 1400);
+      }
+      startRaceLevel(SAVE.rlvl || 1, seats);
+      if (NET.role === "host" && NET.code) RC.startAt = startAt;
+    }, ms);
+  }
+  function quickJoin() { return; }
+  function createRoom() { return; }
+  function joinRoom() { return; }
+  function roomCode() {
+    var A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
+    for (var i = 0; i < 4; i++) s += A.charAt(Math.floor(rnd() * A.length));
+    return s;
+  }
+
+  

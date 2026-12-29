@@ -1,0 +1,32 @@
+/* ------------------------------------------------------------------- ads */
+  var Ads = {
+    state: "unknown",
+    note: "",
+    ready: function () {
+      if (window.__fakeAds) return true;
+      return CG.onCrazyGames() && this.state !== "disabled" && this.state !== "adblock";
+    },
+    onError: function (code) {
+      if (code === "adsDisabled") {
+        this.state = "disabled";
+        this.note = "Rewarded ads are not available on this version of the game.";
+      } else if (code === "adblock") {
+        this.state = "adblock";
+        this.note = "An ad blocker is blocking ads.";
+      }
+      refreshAdUi();
+    },
+    probe: function () {
+      var self = this;
+      try {
+        var sdk = window.CrazyGames && window.CrazyGames.SDK;
+        if (sdk && sdk.ad && sdk.ad.hasAdblock) {
+          Promise.resolve(sdk.ad.hasAdblock()).then(function (b) {
+            if (b) { self.state = "adblock"; self.note = "An ad blocker is blocking ads."; refreshAdUi(); }
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+  };
+
+  

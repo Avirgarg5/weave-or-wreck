@@ -1,0 +1,69 @@
+/* ---- guest ---- */
+  function netJoin(code, cb) { cb("offline"); return; }
+
+  function netGuestRecv(d) {
+    if (!d || !d.t) return;
+    if (d.t === "st") {
+      var lr = (G.mode === "rcrace") ? RC : RACE;
+      if (lr.phase === "count" && d.phase === "go") lr.phase = "go";
+      if (d.phase === "count" && typeof d.cd === "number") lr.cd = d.cd;
+      if (typeof d.t2 === "number") lr.t = Math.max(lr.t, d.t2);
+      var arr = d.r || [];
+      var lst3 = netList();
+      var circuit2 = (G.mode === "rcrace");
+      for (var i = 0; i < arr.length; i++) {
+        var s2 = arr[i];
+        for (var j = 0; j < lst3.length; j++) {
+          var r = lst3[j];
+          if (r.netId === s2.id) {
+            if (circuit2) {
+              r.td = s2.d; r.toff = s2.off; r.tfin = s2.fin || 0;
+              if (!isFinite(r.d)) { r.d = s2.d; }
+              if (!isFinite(r.off)) { r.off = s2.off; }
+            } else {
+              r.tx = s2.x; r.ty = s2.y; r.ta = s2.a;
+              r.lap = s2.lap; r.prog = s2.prog; r.fin = s2.fin;
+              r.tlap = s2.lap; r.tprog = s2.prog;
+              if (r.x === 0 && r.y === 0) { r.x = s2.x; r.y = s2.y; }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function netPushState() {
+    if (NET.role !== "host" || !netLive() || !NET.ready) return;
+    var now = performance.now();
+    if (now - NET.sendT < 100) return;
+    NET.sendT = now;
+    var out = [];
+    var lst = netList();
+    var circuit = (G.mode === "rcrace");
+    for (var i = 0; i < lst.length; i++) {
+      var r = lst[i];
+      if (circuit) {
+        out.push({ id: r.netId || r.id, d: r.d, off: r.off, s: r.speed, fin: r.fin || 0 });
+      } else if (r.netId && r.tx !== undefined) {
+        out.push({ id: r.netId, x: r.tx, y: r.ty, a: r.ta, lap: r.lap, prog: r.prog, fin: r.fin });
+      } else {
+        out.push({ id: r.id, x: r.x, y: r.y, a: r.a, lap: r.lap, prog: r.prog, fin: r.fin });
+      }
+    }
+    var lp = (G.mode === "rcrace") ? RC : RACE;
+    netPub(TOPIC + NET.code + "/down", { t: "st", phase: lp.phase, cd: lp.cd, t2: lp.t, r: out });
+  }
+
+  function netPushMe() {
+    if (NET.role !== "guest" || !netLive() || !NET.ready) return;
+    var now = performance.now();
+    if (now - NET.sendT < 125) return;
+    NET.sendT = now;
+    var lst2 = netList();
+    var me = lst2[G.mode === "rcrace" ? RC.me : RACE.me];
+    if (!me) return;
+    if (G.mode === "rcrace") netPub(TOPIC + NET.code + "/up", { t: "me", d: me.d, off: me.off, s: me.speed, fin: me.fin || 0 });
+    else netPub(TOPIC + NET.code + "/up", { t: "me", x: me.x, y: me.y, a: me.a, lap: me.lap, prog: me.prog, fin: me.fin });
+  }
+
+  

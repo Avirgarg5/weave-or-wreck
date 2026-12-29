@@ -1,0 +1,266 @@
+/* ------------------------------------------------------------------ state */
+  /* the ladder climbs from a cheap hatch to a hypercar: every step up costs more and looks it.
+     ids are kept from earlier saves so nobody loses the car they already own. */
+  var VEHICLES = [
+    { id: "hatch",   name: "Classic Coupe", type: "car", price: 0,     lvl: 1, a: "#4deaff", b: "#0a6d8a", wf: 0.60, speed: 1.00, steer: 1.00, hit: 0.74 },
+    { id: "cab",     name: "GT Coupe",    type: "car",  price: 1800,  lvl: 5, a: "#ffcf5e", b: "#7d5200", wf: 0.64, speed: 0.99, steer: 0.94, hit: 0.72 },
+    { id: "muscle",  name: "Muscle Car",  type: "car",  price: 4200,  lvl: 8, a: "#ff7a45", b: "#8d2a1c", wf: 0.66, speed: 1.07, steer: 0.96, hit: 0.72, body: "muscle" },
+    { id: "sedan",   name: "Family Sedan",type: "car",  price: 1200,  lvl: 4, a: "#c8d4e6", b: "#33415e", wf: 0.62, speed: 1.02, steer: 1.04, hit: 0.78, body: "sedan" },
+    { id: "gtcoupe", name: "Supercar",    type: "car",  price: 6500,  lvl: 9, a: "#ff7a45", b: "#8d2a1c", wf: 0.66, speed: 1.12, steer: 0.98, hit: 0.72, body: "supercar" },
+    { id: "hypercar",name: "Hypercar",    type: "car",  price: 16000, lvl: 12, a: "#eaf6ff", b: "#5a6a8a", wf: 0.68, speed: 1.16, steer: 1.02, hit: 0.72, body: "hypercar" }
+  ];
+  var BOOSTERS = [
+    { id: "shield", name: "Shield", price: 400, blurb: "Absorbs one crash per run" },
+    { id: "slowmo", name: "Slow-Mo Start", price: 600, blurb: "First 6 seconds at 70% speed" },
+    { id: "dblcoin", name: "Double Coins", price: 900, blurb: "Coins earned at 2x all run" }
+  ];
+  /* two modes and nothing else: the highway dodger, and the six-car circuit race */
+  var MODES = [
+    { id: "dodge", name: "DODGING", sub: "ONE THUMB \u00b7 WEAVE THROUGH TRAFFIC", time: 0, score: true },
+    { id: "race",  name: "RACING",  sub: "SIX CARS \u00b7 START LAST \u00b7 OVERTAKE TO FIRST", time: 0, race: true }
+  ];
+  function modeById(id) {
+    for (var i = 0; i < MODES.length; i++) if (MODES[i].id === id) return MODES[i];
+    return MODES[0];
+  }
+  var RARITY = {
+    common:    { label: "COMMON",    col: "#9fb4d8" },
+    rare:      { label: "RARE",      col: "#4deaff" },
+    epic:      { label: "EPIC",      col: "#b48cff" },
+    legendary: { label: "LEGENDARY", col: "#ffd24a" }
+  };
+  var CHARS = [
+    { id: "rookie",  name: "Rookie",      rar: "common",    price: 0,    skin: "#f0c39a", suit: "#3a4a63", hair: "#2b2f3a", accent: "#4deaff" },
+    { id: "bolt",    name: "Bolt",        rar: "common",    price: 300,  skin: "#e8b489", suit: "#4a3320", hair: "#1f1a16", accent: "#ffcf5e" },
+    { id: "wrench",  name: "Wrench",      rar: "common",    price: 500,  skin: "#e8b489", suit: "#5a3b22", hair: "#1f1a16", accent: "#ffd24a" },
+    { id: "valet",   name: "Valet",       rar: "common",    price: 500,  skin: "#c98f66", suit: "#20304a", hair: "#151515", accent: "#eaf2ff" },
+    { id: "cabbie",  name: "Cabbie",      rar: "common",    price: 700,  skin: "#d8a074", suit: "#3b3b1e", hair: "#0f0f0f", accent: "#ffcf5e" },
+    { id: "racer",   name: "Street Racer",rar: "rare",      price: 1200, skin: "#e5ab7f", suit: "#8a1230", hair: "#141414", accent: "#ff6aa8" },
+    { id: "courier", name: "Night Runner",rar: "rare",      price: 1500, skin: "#8a5a3a", suit: "#123a2a", hair: "#0e0e0e", accent: "#a6ff4d" },
+    { id: "cruiser", name: "Cruiser",     rar: "rare",      price: 2000, skin: "#f2d0b0", suit: "#1b4a6b", hair: "#c9a24a", accent: "#7fe8ff" },
+    { id: "vandal",  name: "Vandal",      rar: "rare",      price: 2500, skin: "#c98f66", suit: "#4a1a5e", hair: "#2a0f36", accent: "#ff6bd0" },
+    { id: "drifter", name: "Drifter",     rar: "epic",      price: 4000, skin: "#f2d0b0", suit: "#3a1c6b", hair: "#c9c9d8", accent: "#b48cff" },
+    { id: "owl",     name: "Night Owl",   rar: "epic",      price: 4000, skin: "#d9a273", suit: "#101a2e", hair: "#0b0b0b", accent: "#4deaff" },
+    { id: "cyber",   name: "Cyber",       rar: "epic",      price: 5000, skin: "#b9c6d8", suit: "#101a2e", hair: "#2b3550", accent: "#7fe8ff" },
+    { id: "ghost",   name: "Ghost",       rar: "legendary", price: 7000, skin: "#eef4ff", suit: "#2b3550", hair: "#dfe8ff", accent: "#8df3ff" },
+    { id: "phantom", name: "Phantom",     rar: "legendary", price: 9000, skin: "#dfe6f2", suit: "#1a1030", hair: "#0a0a12", accent: "#b48cff" },
+    { id: "overlord",name: "Overlord",    rar: "legendary", price: 9000, skin: "#c98a5a", suit: "#5a0f1e", hair: "#111111", accent: "#ffd24a" }
+  ];
+  var ACCS = [
+    { id: "cap",     name: "Cap",          price: 0,    acc: "cap",      col: "#4deaff", slot: "HEAD" },
+    { id: "beanie",  name: "Beanie",       price: 200,  acc: "beanie",   col: "#ffd24a", slot: "HEAD" },
+    { id: "band",    name: "Headband",     price: 350,  acc: "band",     col: "#ff6aa8", slot: "HEAD" },
+    { id: "shades",  name: "Shades",       price: 500,  acc: "shades",   col: "#0d1220", slot: "EYES" },
+    { id: "phones",  name: "Headphones",   price: 700,  acc: "phones",   col: "#a6ff4d", slot: "EARS" },
+    { id: "goggles", name: "Goggles",      price: 900,  acc: "shades",   col: "#7fe8ff", slot: "EYES" },
+    { id: "helmet",  name: "Race Helmet",  price: 1200, acc: "helmet",   col: "#ff6aa8", slot: "HEAD" },
+    { id: "mask",    name: "Face Mask",    price: 1500, acc: "mask",     col: "#b48cff", slot: "FACE" },
+    { id: "visor",   name: "Neon Visor",   price: 1800, acc: "visor",    col: "#4deaff", slot: "EYES" },
+    { id: "horns",   name: "Horns",        price: 2200, acc: "horns",    col: "#ff5f3d", slot: "HEAD" },
+    { id: "halo",    name: "Halo",         price: 3000, acc: "halo",     col: "#ffe9a3", slot: "HEAD" },
+    { id: "crown",   name: "Crown",        price: 4000, acc: "crown",    col: "#ffd24a", slot: "HEAD" }
+  ];
+  var THEMES = [
+    { id: "night",  name: "Night",   bg1: "#070b14", bg2: "#0b1220", as1: "#191e2b", as2: "#202634", edge: "rgba(70,200,255,0.45)",  sw: "#31e6ff", acc: "#31e6ff", acc2: "#a6ff4d", mag: "#ff3d8b" },
+    { id: "sunset", name: "Sunset",  bg1: "#1a0a14", bg2: "#2a1020", as1: "#2a1e26", as2: "#352634", edge: "rgba(255,140,80,0.50)",  sw: "#ff8c50", acc: "#ff9a4d", acc2: "#ffd24a", mag: "#ff5a8a" },
+    { id: "toxic",  name: "Toxic",   bg1: "#04120a", bg2: "#071a10", as1: "#14231a", as2: "#1c2f22", edge: "rgba(140,255,120,0.45)", sw: "#8cff78", acc: "#8cff78", acc2: "#d8ff4d", mag: "#ff6bd0" },
+    { id: "ice",    name: "Ice",     bg1: "#061018", bg2: "#0a1a26", as1: "#16222e", as2: "#1d2b39", edge: "rgba(190,235,255,0.55)", sw: "#bfeaff", acc: "#bfeaff", acc2: "#7fe8ff", mag: "#9f9dff" },
+    { id: "violet", name: "Violet",  bg1: "#0c0716", bg2: "#150c26", as1: "#1e1830", as2: "#272040", edge: "rgba(180,140,255,0.50)", sw: "#b48cff", acc: "#b48cff", acc2: "#7fe8ff", mag: "#ff6aa8" },
+    { id: "ember",  name: "Ember",   bg1: "#120806", bg2: "#1e0d08", as1: "#2a1a14", as2: "#34211a", edge: "rgba(255,120,60,0.50)",  sw: "#ff7a45", acc: "#ff7a45", acc2: "#ffcf5e", mag: "#ff5f3d" }
+  ];
+  function charById(id) {
+    for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i];
+    return CHARS[0];
+  }
+  function currentChar() { return charById(SAVE.char); }
+  function themeById(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+    return THEMES[0];
+  }
+  function mixHex(hex, target, f) {
+    var n = parseInt(String(hex).replace("#", ""), 16);
+    var t = parseInt(String(target).replace("#", ""), 16);
+    var r = Math.round(((n >> 16) & 255) * (1 - f) + ((t >> 16) & 255) * f);
+    var g = Math.round(((n >> 8) & 255) * (1 - f) + ((t >> 8) & 255) * f);
+    var b = Math.round((n & 255) * (1 - f) + (t & 255) * f);
+    return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+  function hexRgb(hex) {
+    var n = parseInt(String(hex).replace("#", ""), 16);
+    return ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255);
+  }
+  function accById(id) {
+    for (var i = 0; i < ACCS.length; i++) if (ACCS[i].id === id) return ACCS[i];
+    return null;
+  }
+  function wornAcc() { return accById(SAVE.acc); }
+  function ownsAcc(id) { return (SAVE.accs || []).indexOf(id) >= 0; }
+  var LEVELS = [0, 300, 900, 1800, 3000, 4500, 6400, 8600, 11200, 14200, 17600, 21400, 25600];
+  var MILESTONES = [500, 1500, 3000, 5000, 8000, 12000];
+  var MILESTONE_COINS = [40, 90, 150, 250, 400, 600];
+  var COIN_BOOST_SECS = 15;
+  var REVIVE_COST = 250;
+  var AD_COINS = 200;
+  var AD_PER_DAY = 5;
+
+  function vehicle() {
+    for (var i = 0; i < VEHICLES.length; i++) if (VEHICLES[i].id === SAVE.veh) return VEHICLES[i];
+    return VEHICLES[0];
+  }
+  function vehById(id) {
+    for (var i = 0; i < VEHICLES.length; i++) if (VEHICLES[i].id === id) return VEHICLES[i];
+    return null;
+  }
+
+  var PALETTE = ["#4deaff", "#a6ff4d", "#ffd24a", "#ff6aa8", "#ff7a45", "#b48cff", "#eaf2ff", "#ff4d4d",
+                 "#31e6ff", "#c8ff3d", "#ffb03a", "#8f7bff", "#25c46b", "#ff2fa0"];
+  /* designs: a pattern painted over the car colour, so a car is not one flat slab of paint */
+  var LIVERY = [
+    { id: 0, n: "STOCK" },
+    { id: 1, n: "TWIN STRIPE" },
+    { id: 2, n: "SIDE FLASH" },
+    { id: 3, n: "ROUNDEL" }
+  ];
+  function liveryOf(v) { return (SAVE.livery && SAVE.livery[v.id]) || 0; }
+  function stripeInk(hex) {
+    var n = parseInt(String(hex).replace("#", ""), 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    return lum < 0.62 ? "rgba(248,252,255,0.92)" : "rgba(10,14,22,0.78)";
+  }
+  function shade(hex, f) {
+    var n = parseInt(String(hex).replace("#", ""), 16);
+    var r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
+    return "rgb(" + Math.min(255, r) + "," + Math.min(255, g) + "," + Math.min(255, b) + ")";
+  }
+  function vehCol(v) {
+    var c = (SAVE.colors && SAVE.colors[v.id]) || null;
+    if (!c) return { a: v.a, b: v.b };
+    return { a: c, b: shade(c, 0.45) };
+  }
+
+  var SAVE = {
+    coins: 0, owned: ["hatch"], veh: "hatch", best: 0, bestBy: {}, colors: {}, livery: {}, rlvl: 1,
+    adDate: "", adUsed: 0, runs: 0, boost: [], xp: 0,
+    chars: ["rookie"], char: "rookie", theme: "sunset", accs: ["cap"], acc: "",
+    upg: {}, stageBest: {}, comeback: false,
+    load: function () {
+      this.coins = parseInt(store.get("tw_coins", "0"), 10) || 0;
+      var o = store.get("tw_owned", "hatch");
+      this.owned = o ? String(o).split(",").filter(function (x) { return !!vehById(x); }) : ["hatch"];
+      if (this.owned.indexOf("hatch") < 0) this.owned.push("hatch");
+      try { this.colors = JSON.parse(store.get("tw_colors", "{}")) || {}; } catch (e) { this.colors = {}; }
+      var ch = store.get("tw_chars", "rookie");
+
+      var up = store.get("tw_upg", "");
+      try { this.upg = up ? JSON.parse(up) : {}; } catch (e) { this.upg = {}; }
+      if (!this.upg || typeof this.upg !== "object") this.upg = {};      this.chars = ch ? String(ch).split(",").filter(function (x) { return !!charById(x) && charById(x).id === x; }) : ["rookie"];
+      if (this.chars.indexOf("rookie") < 0) this.chars.push("rookie");
+      var ce = store.get("tw_char", "rookie");
+      this.char = (this.chars.indexOf(ce) >= 0) ? ce : "rookie";
+      var ac = store.get("tw_accs", "cap");
+      this.accs = ac ? String(ac).split(",").filter(function (x) { return !!accById(x) && accById(x).id === x; }) : ["cap"];
+      if (this.accs.indexOf("cap") < 0) this.accs.push("cap");
+      var wa = store.get("tw_acc", "");
+      this.acc = (wa && this.accs.indexOf(wa) >= 0) ? wa : "";
+      this.theme = store.get("tw_theme", "sunset");
+      if (!themeById(this.theme) || themeById(this.theme).id !== this.theme) this.theme = "sunset";
+      var v = store.get("tw_veh", "hatch");
+      this.veh = (this.owned.indexOf(v) >= 0) ? v : "hatch";
+      this.best = parseInt(store.get("tw_best", "0"), 10) || 0;
+      try { this.bestBy = JSON.parse(store.get("tw_bestby", "{}")) || {}; } catch (e) { this.bestBy = {}; }
+      this.adDate = store.get("tw_addate", "") || "";
+      this.adUsed = parseInt(store.get("tw_adused", "0"), 10) || 0;
+      this.runs = parseInt(store.get("tw_runs", "0"), 10) || 0;
+      this.rlvl = parseInt(store.get("tw_rlvl", "1"), 10) || 1;
+      this.xp = parseInt(store.get("tw_xp", "0"), 10) || 0;
+      try { this.stageBest = JSON.parse(store.get("tw_stageBest", "{}")) || {}; } catch (e) { this.stageBest = {}; }
+      this.comeback = store.get("tw_comeback", "") === "1";
+      var b = store.get("tw_boost", "");
+      this.boost = b ? String(b).split(",").filter(function (x) { return !!boosterById(x); }) : [];
+      var today = todayKey();
+      if (this.adDate !== today) { this.adDate = today; this.adUsed = 0; this.save(); }
+    },
+    save: function () {
+      store.set("tw_coins", this.coins);
+      store.set("tw_owned", this.owned.join(","));
+      store.set("tw_veh", this.veh);
+      store.set("tw_best", this.best);
+      store.set("tw_bestby", JSON.stringify(this.bestBy));
+      store.set("tw_addate", this.adDate);
+      store.set("tw_adused", this.adUsed);
+      store.set("tw_runs", this.runs);
+      store.set("tw_rlvl", this.rlvl || 1);
+      store.set("tw_boost", this.boost.join(","));
+      store.set("tw_xp", this.xp);
+      store.set("tw_colors", JSON.stringify(this.colors || {}));
+      store.set("tw_chars", this.chars.join(","));
+      store.set("tw_upg", JSON.stringify(this.upg || {}));
+      store.set("tw_char", this.char);
+      store.set("tw_theme", this.theme);
+      store.set("tw_accs", this.accs.join(","));
+      store.set("tw_acc", this.acc);
+      store.set("tw_stageBest", JSON.stringify(this.stageBest || {}));
+      store.set("tw_comeback", this.comeback ? "1" : "");
+    }
+  };
+  try { window.__wowSave = SAVE; } catch (e) {}
+
+
+  function levelFor(xp) {
+    var l = 1;
+    for (var i = 0; i < LEVELS.length; i++) if (xp >= LEVELS[i]) l = i + 1;
+    return l;
+  }
+  function levelInfo() {
+    var xp = SAVE.xp || 0;
+    var lvl = levelFor(xp);
+    var lo = LEVELS[lvl - 1] || 0;
+    var hi = LEVELS[lvl] != null ? LEVELS[lvl] : null;
+    var frac = hi == null ? 1 : clamp((xp - lo) / Math.max(1, hi - lo), 0, 1);
+    return { lvl: lvl, xp: xp, lo: lo, hi: hi, frac: frac };
+  }
+  function nextUnlock() {
+    for (var i = 0; i < VEHICLES.length; i++) {
+      if ((SAVE.owned || []).indexOf(VEHICLES[i].id) < 0) return VEHICLES[i];
+    }
+    return null;
+  }
+
+  function boosterById(id) {
+    for (var i = 0; i < BOOSTERS.length; i++) if (BOOSTERS[i].id === id) return BOOSTERS[i];
+    return null;
+  }
+  function hasBoost(id) { return SAVE.boost.indexOf(id) >= 0; }
+
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  }
+
+  var RANKS = [[0, "ROOKIE"], [300, "RIDER"], [800, "WEAVER"], [1600, "ACE"], [3000, "LEGEND"], [6000, "PHANTOM"]];
+
+  var G = {
+    gm: "endless", timeLeft: 0, finishReason: "",
+    W: 0, H: 0, dpr: 1, roadX: 0, roadW: 0, laneW: 0,
+    mode: "play", paused: false, t: 0, dist: 0,
+    score: 0, mult: 1, combo: 0, comboT: 0, best: 0, bestAt: 0,
+    px: 0, ptx: 0, py: 0, pw: 0, ph: 0, tilt: 0,
+    shake: 0, flash: 0, flashCol: "255,255,255", boost: 0, crashT: 0, slowmo: 0,
+    spawnT: 1.5, safeLane: 1, canT: 9, adDue: 0, deaths: 0,
+    cars: [], cans: [], parts: [], pops: [], trail: [],
+    rotPaused: false, hintShown: false, taps: 0, hudScore: -1, hudMult: -1, armed: false,
+    coinsRun: 0, nearMisses: 0, revivesLeft: 2, reviveOffered: false, bestBefore: 0,
+    shield: 0, invuln: 0, slowT: 0, coinMul: 1, coinBoostT: 0, msIndex: 0, msBanner: 0
+  };
+
+  function laneCenter(i) { return G.roadX + G.laneW * (i + 0.5); }
+  function baseSpeed() { return G.H * 0.60; }
+  function curSpeed() {
+    var p = clamp(G.t / 105, 0, 1);
+    var s = baseSpeed() * (1 + 1.15 * p) * vehicle().speed * (modeById(G.gm).fast || 1) * (1 + 0.045 * upgRank("engine"));
+    if (G.boost > 0) s *= 1.32;
+    return s;
+  }
+
+  

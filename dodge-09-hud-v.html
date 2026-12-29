@@ -1,0 +1,471 @@
+/* ------------------------------------------------------------------ HUD */
+  var hudCache = { score: -1, best: -1, mult: -1, coins: -1, boostKey: "" };
+  function chip(text, cls) {
+    var d = document.createElement("span");
+    d.className = "bchip" + (cls ? " " + cls : "");
+    d.textContent = text;
+    return d;
+  }
+  function updateTimerHud() {
+    var wrap = document.getElementById("timerwrap");
+    var el = document.getElementById("timer");
+    if (!wrap || !el) return;
+    var mc = modeById(G.gm);
+    if (!mc.time || G.mode === "home" || G.mode === "dead") { wrap.classList.remove("on"); return; }
+    wrap.classList.add("on");
+    var left = Math.max(0, Math.ceil(G.timeLeft));
+    el.textContent = left;
+    el.style.color = left <= 10 ? "#ff6b6b" : "";
+  }
+
+  function syncHud() {
+    var s = Math.floor(G.score);
+    if (s !== hudCache.score) { hudCache.score = s; elScore.textContent = s; }
+    var b = Math.floor(G.best);
+    if (b !== hudCache.best) { hudCache.best = b; elBest.textContent = "BEST " + b; }
+    if (elBar) elBar.style.width = (G.best > 0 ? clamp(G.score / G.best, 0, 1) * 100 : 0).toFixed(1) + "%";
+    var m = G.mult;
+    if (m !== hudCache.mult) {
+      hudCache.mult = m;
+      elMult.textContent = "x" + (m % 1 === 0 ? m.toFixed(0) : m.toFixed(1));
+      elMult.classList.add("big");
+      setTimeout(function () { elMult.classList.remove("big"); }, 130);
+      if (m >= 4) elMult.style.background = "#ffd24a";
+      else if (m >= 2.5) elMult.style.background = "#ff8ac0";
+      else elMult.style.background = "#31e6ff";
+    }
+    elFill.style.width = (clamp(G.comboT / 2.7, 0, 1) * 100).toFixed(1) + "%";
+    if (elBoostRow) {
+      var key = (G.shield > 0 ? "S" : "") + (G.slowT > 0 ? "L" : "") + (G.coinBoostT > 0 ? "C" : "") + (G.coinMul > 1 ? "D" : "");
+      if (key !== hudCache.boostKey) {
+        hudCache.boostKey = key;
+        elBoostRow.innerHTML = "";
+        if (G.shield > 0) elBoostRow.appendChild(chip("SHIELD", ""));
+        if (G.slowT > 0) elBoostRow.appendChild(chip("SLOW-MO", "slow"));
+        if (G.coinBoostT > 0) elBoostRow.appendChild(chip("2X COINS", "coin2"));
+      }
+    }
+    var cr = Math.floor(G.coinsRun);
+    if (cr !== hudCache.coins) { hudCache.coins = cr; if (elCoins) elCoins.textContent = "+" + cr + (G.coinBoostT > 0 ? " 2X" : ""); }
+  }
+
+  var hintTimer = null;
+  function showHint(text, ms) {
+    elHint.textContent = text;
+    elHint.classList.add("on");
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { elHint.classList.remove("on"); }, ms);
+  }
+  function hideHint() { clearTimeout(hintTimer); elHint.classList.remove("on"); }
+
+  function rankFor(score) {
+    var r = RANKS[0][1];
+    for (var i = 0; i < RANKS.length; i++) if (score >= RANKS[i][0]) r = RANKS[i][1];
+    return r;
+  }
+  function nextGoal(score) {
+    var goals = [];
+    for (var i = 0; i < RANKS.length; i++) if (RANKS[i][0] > score) goals.push(RANKS[i][0]);
+    goals.sort(function (a, b) { return a - b; });
+    return goals.length ? goals[0] : null;
+  }
+
+  function applyVehicle() {
+    var v = vehicle();
+    G.pw = G.laneW * v.wf;
+    G.ph = G.pw * (v.type === "bike" ? 1.55 : 1.95);
+    var lo = G.roadX + G.pw * 0.52, hi = G.roadX + G.roadW - G.pw * 0.52;
+    G.ptx = clamp(G.ptx || laneCenter(1), lo, hi);
+    G.px = clamp(G.px || laneCenter(1), lo, hi);
+  }
+
+  function isPhone() {
+    if (TEST && QS.get("forcephone") === "1") return true;
+    var dt = null;
+    try {
+      var sd = window.CrazyGames && window.CrazyGames.SDK;
+      if (sd && sd.systemInfo && sd.systemInfo.device) dt = sd.systemInfo.device.type;
+    } catch (e) {}
+    if (dt === "mobile" || dt === "tablet") return true;
+    if (dt === "desktop") return false;
+    var t = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    var mn = Math.min(screen.width || 9999, screen.height || 9999);
+    return t && mn <= 620;
+  }
+
+  function orientNeeded() {
+    var garageOpen = elGaragePanel && elGaragePanel.classList.contains("show");
+    if (garageOpen) return "landscape";
+    if (G.mode === "race" || G.mode === "lobby") return "landscape";
+    if (G.mode === "play" || G.mode === "crash" || G.mode === "dead") return "portrait";
+    return "landscape";
+  }
+
+  function checkOrient() {
+    var el = document.getElementById("rot");
+    if (!el) return;
+    if (!isPhone()) {
+      el.classList.remove("show");
+      if (G.mode === "play" && G.orientPaused) { G.paused = false; G.orientPaused = false; }
+      return;
+    }
+    /* Never block on orientation: a phone with rotation lock on would be stuck
+       on a blank screen. The layout adapts instead; a small hint is shown. */
+    el.classList.remove("show");
+    if (G.mode === "play" && G.orientPaused) { G.paused = false; G.orientPaused = false; }
+    var land2 = window.innerWidth > window.innerHeight;
+    /* the game is played in portrait as much as landscape, so it never asks anyone to turn the phone */
+    var hint = document.getElementById("orghint");
+    if (hint) hint.classList.remove("show");
+    document.body.classList.toggle("portrait", !land2);
+  }
+
+  try { var _hp = document.getElementById("hprev"); if (_hp && _hp.width < 600) { _hp.width = 600; _hp.height = 338; } } catch (e) {}
+  function drawHomePreview() {
+    var cvs = document.getElementById("hprev");
+    if (!cvs) return;
+    var _hv = vehicle();
+    if (window.RACE3D && RACE3D.heroShow && _hv.type === "car") {
+      var hc = vehCol(_hv);
+      RACE3D.heroShow(cvs, { color: parseInt(String(hc.a).replace("#", ""), 16) || 0x4deaff, body: previewBody(_hv) });
+      return;
+    }
+    /* bikes have no 3D body yet, so they keep the flat preview rather than a car standing in for one */
+    if (window.RACE3D && RACE3D.heroStop) RACE3D.heroStop();
+    var c = cvs.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = cvs.clientWidth || 150, H = cvs.clientHeight || 86;
+    cvs.width = Math.max(1, Math.round(W * dpr));
+    cvs.height = Math.max(1, Math.round(H * dpr));
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    var v = vehicle();
+    var ratio = v.type === "bike" ? 1.55 : 1.95;
+    var hh = H * 0.70, ww = hh / ratio;
+    var col = vehCol(v);
+    var ch = currentChar();
+    c.save();
+    c.translate(W * 0.70, H * 0.54);
+    var old = ctx;
+    ctx = c;
+    try {
+      if (v.type === "bike") drawBike(ww, hh, v, col);
+      else drawCarBody(0, 0, ww, hh, col.a, col.b, { player: true, livery: liveryOf(v) });
+      drawChar(ww, hh, ch, v.type);
+    } catch (e) {} finally { ctx = old; }
+    c.restore();
+    drawBust(c, W * 0.21, H * 0.42, H * 0.20, ch);
+  }
+
+  /* body shape follows the garage ladder: starter hatch, middle coupe, top supercar */
+  /* the shop window shows the player's car at the highest detail level we ship */
+  function previewBody(v) {
+    /* the garage preview must show the car the row actually is: bodyFor() cannot be used here,
+       it reads BODIES which is out of scope in this script block and throws for every car that
+       does not carry an explicit body, so the mapping is spelled out */
+    if (!v || v.type !== "car") return "hatch";
+    if (v.id === "hatch") return "classichq";          /* starter drives the high-detail body */
+    if (v.body) return v.body;                          /* muscle, sedan, supercar */
+    var p = v.price || 0;
+    return p >= 3000 ? "supercar" : (p >= 1500 ? "coupe" : "hatch");
+  }
+  /* the one place a vehicle gets its 3D body. Keep this out of the VEHICLES literal and out
+     of a separate table: this runs during the first UI build, before later vars are assigned. */
+  function bodyFor(v) {
+    if (!v || v.type !== "car") return "hatch";
+    if (v.id === "hatch") return "classichq";        /* starter drives the high-detail body */
+    if (v.body && BODIES[v.body]) return v.body;      /* explicit shape wins */
+    var p = v.price || 0;
+    return p >= 3000 ? "supercar" : (p >= 1500 ? "coupe" : "hatch");
+  }
+
+  function drawGaragePreview() {
+    var cvs = document.getElementById("gpreview");
+    var info = document.getElementById("ginfo");
+    if (!cvs) return;
+    var v = vehicle();
+    if (use3d) { window.__gpOff = window.__gpOff || document.createElement("canvas"); }
+    var c = use3d ? window.__gpOff.getContext("2d") : cvs.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = cvs.clientWidth || 150, H = cvs.clientHeight || 118;
+    if (use3d) { window.__gpOff.width = Math.max(1, Math.round(W * dpr)); window.__gpOff.height = Math.max(1, Math.round(H * dpr)); }
+    else { cvs.width = Math.max(1, Math.round(W * dpr)); cvs.height = Math.max(1, Math.round(H * dpr)); }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    var ratio = v.type === "bike" ? 1.55 : 1.95;
+    var hh = Math.min(H * 0.86, W * 0.62 * ratio);
+    var ww = hh / ratio;
+    var col = vehCol(v);
+    c.save();
+    c.translate(W / 2, H / 2);
+    var old = ctx;
+    ctx = c;
+    try {
+      if (v.type === "bike") drawBike(ww, hh, v, col);
+      else drawCarBody(0, 0, ww, hh, col.a, col.b, { player: true, livery: liveryOf(v) });
+      drawChar(ww, hh, currentChar(), v.type);
+    } catch (e) {} finally { ctx = old; }
+    c.restore();
+    if (info) {
+      var spd = Math.round(v.speed * 100), hnd = Math.round(v.steer * 100);
+      var owned = SAVE.owned.indexOf(v.id) >= 0 || vehUnlocked(v);
+      var upHtml = '';
+      if (owned) {
+        var _have = 0, _total = 0;
+        for (var ui = 0; ui < UPG.length; ui++) { _have += upgRank(UPG[ui].id); _total += UPG[ui].max; }
+        var _maxed = _have >= _total;
+        upHtml = '<div class="guphead">UPGRADES</div>' +
+          '<button class="gupcta' + (_maxed ? ' max' : '') + '" id="gupcta" type="button">' +
+          (_maxed ? 'ALL ' + _total + ' BOUGHT' : _have + ' OF ' + _total + ' BOUGHT \u00b7 TAP TO UPGRADE') + '</button>';
+      } else {
+        upHtml = '<div class="guphead">UPGRADES</div><div class="gupnote">BUY IT TO UNLOCK ENGINE, TURBO, TYRES, SUSPENSION, BODY AND NITRO</div>';
+      }
+      info.innerHTML = '<div class="giname">' + v.name + '</div>' +
+        '<div class="gitype">' + (v.type === "bike" ? "BIKE" : "CAR") + ' \u00b7 ' + (v.type === "bike" ? "FRAGILE" : "TOUGH") + ' \u00b7 ' + LIVERY[liveryOf(v)].n + '</div>' +
+        '<div class="gspeed"><span>SPEED</span><b>' + spd + '</b><div class="gbar"><i style="width:' + Math.min(100, (spd - 80) * 3) + '%"></i></div></div>' +
+        '<div class="gstat"><span>HANDLING ' + hnd + '</span><div class="gbar"><i style="width:' + Math.min(100, (hnd - 80) * 3) + '%"></i></div></div>' + upHtml;
+    }
+  }
+
+  function buildLiveryPicker() {
+    var box = document.getElementById("glpal");
+    if (!box) return;
+    box.innerHTML = "";
+    var v = vehicle();
+    var cur = liveryOf(v);
+    LIVERY.forEach(function (L) {
+      var b = document.createElement("button");
+      b.className = "gsw gswp" + (L.id === cur ? " on" : "");
+      b.title = L.n;
+      b.setAttribute("aria-label", L.n);
+      b.dataset.lv = String(L.id);
+      b.textContent = L.id === 0 ? "\u2014" : (L.id === 1 ? "\u2016" : (L.id === 2 ? "\u2571" : "\u25CF"));
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (!SAVE.livery) SAVE.livery = {};
+        SAVE.livery[vehicle().id] = L.id;
+        SAVE.save();
+        buildGarage();
+        Snd.pickup();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function buildColorPalette() {
+    var box = document.getElementById("gcpal");
+    if (!box) return;
+    box.innerHTML = "";
+    var v = vehicle();
+    var cur = (SAVE.colors && SAVE.colors[v.id]) || v.a;
+    PALETTE.forEach(function (hex) {
+      var b = document.createElement("button");
+      b.className = "gsw" + (String(hex).toLowerCase() === String(cur).toLowerCase() ? " on" : "");
+      b.style.background = hex;
+      b.title = hex;
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (!SAVE.colors) SAVE.colors = {};
+        SAVE.colors[vehicle().id] = hex;
+        SAVE.save();
+        applyVehicle();
+        buildGarage();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  var gTab = "veh";
+  var gSel = { kind: "veh", id: null };
+
+  function selItem() {
+    if (gSel.kind === "acc") {
+      var a = accById(gSel.id);
+      return { kind: "acc", item: a, owned: a ? ownsAcc(a.id) : false, active: !!a && SAVE.acc === a.id };
+    }
+    if (gSel.kind === "char") {
+      var ch = charById(gSel.id) || currentChar();
+      return { kind: "char", item: ch, owned: SAVE.chars.indexOf(ch.id) >= 0, active: SAVE.char === ch.id };
+    }
+    var v = vehById(gSel.id) || vehicle();
+    return { kind: "veh", item: v, owned: SAVE.owned.indexOf(v.id) >= 0, active: SAVE.veh === v.id };
+  }
+
+  function setGarageTab(t) {
+    gTab = t;
+    var panes = { veh: "panev", char: "panec", acc: "panea", bst: "paneb" };
+    for (var k in panes) { var p = document.getElementById(panes[k]); if (p) p.style.display = (k === t) ? "" : "none"; }
+    var btns = { veh: "gtabv", char: "gtabc", acc: "gtaba", upg: "gtabu", pal: "gtabp", bst: "gtabb" };
+    for (var b in btns) { var e = document.getElementById(btns[b]); if (e) e.className = (b === t) ? "on" : ""; }
+    var up = document.getElementById("upanel");
+    if (up) up.className = (t === "upg") ? "on" : "";
+    var gp = document.getElementById("garagePanel");
+    if (gp) gp.className = (gp.classList.contains("show") ? "show" : "") + (t === "upg" ? " upg" : "");
+    var ub = document.getElementById("uback");
+    if (ub) ub.onclick = function (e) { e.stopPropagation(); setGarageTab("veh"); buildLists(); drawGaragePreview(); };
+    var gv = document.getElementById("gview");
+    if (gv) gv.style.display = (t === "upg" || t === "bst") ? "none" : "";
+    var gs = document.getElementById("gscroll");
+    if (gs) gs.style.display = (t === "upg" || t === "pal") ? "none" : "";
+    /* colour and design live on their own tab, so the car list gets the height they used to take */
+    var pal = document.getElementById("gpalwrap");
+    if (pal) pal.style.display = (t === "pal") ? "" : "none";
+    if (t === "upg") buildUpPanel();
+    var gc = document.getElementById("gcolors");
+    if (gc) gc.style.display = (t === "veh" || t === "pal") ? "" : "none";
+    if (t === "char") gSel = { kind: "char", id: SAVE.char };
+    else if (t === "acc") gSel = { kind: "acc", id: SAVE.acc || (ACCS[0] ? ACCS[0].id : null) };
+    else gSel = { kind: "veh", id: SAVE.veh };
+  }
+
+  function pick(kind, id) {
+    gSel = { kind: kind, id: id };
+    buildLists();
+    drawGaragePreview();
+    Snd.pickup();
+  }
+
+  function buildLists() { renderVeh(); renderChars(); renderAccs(); buildBoosters(); }
+
+  /* cars are earned with XP, not bought: the level opens the car, the garage just selects it */
+  function vehUnlocked(v) { return levelInfo().lvl >= (v.lvl || 1); }
+  function buyVehicle(v) {
+    if (!vehUnlocked(v)) return;
+    if (SAVE.owned.indexOf(v.id) < 0) SAVE.owned.push(v.id);
+    SAVE.veh = v.id; SAVE.save();
+    applyVehicle(); buildGarage(); Snd.pickup();
+  }
+  function buyChar(ch) {
+    var rar = RARITY[ch.rar] || RARITY.common;
+    if (SAVE.coins < ch.price || SAVE.chars.indexOf(ch.id) >= 0) return;
+    SAVE.coins -= ch.price; SAVE.chars.push(ch.id); SAVE.char = ch.id; SAVE.save();
+    buildGarage(); Snd.pickup();
+    pop("UNLOCKED", G.W / 2, G.H * 0.4, rar.col, 20);
+  }
+  function buyAcc(a) {
+    if (SAVE.coins < a.price || ownsAcc(a.id)) return;
+    SAVE.coins -= a.price; SAVE.accs.push(a.id); SAVE.acc = a.id; SAVE.save();
+    buildGarage(); Snd.pickup();
+    pop("UNLOCKED", G.W / 2, G.H * 0.4, "#ffd24a", 20);
+  }
+
+  function drawGaragePreview() {
+    var cvs = document.getElementById("gpreview");
+    var info = document.getElementById("ginfo");
+    var act = document.getElementById("gact");
+    if (!cvs) return;
+    var use3d = false;
+    if (window.RACE3D && RACE3D.showroom) {
+      var si = selItem();
+      var sv = (si.kind === "veh" && si.item) ? si.item : vehicle();
+      var scol = vehCol(sv);
+      RACE3D.showroom(cvs, {
+        color: parseInt(String(scol.a).replace("#", ""), 16) || 0x4deaff,
+        body: previewBody(sv),
+        livery: liveryOf(sv)
+      });
+      use3d = true;
+    }
+    var sel = selItem();
+    /* when the 3D showroom owns this canvas a 2D context is unavailable - skip the flat overlay */
+    if (!use3d) {
+    var sel = selItem();
+    var c = cvs.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = cvs.clientWidth || 150, H = cvs.clientHeight || 118;
+    cvs.width = Math.max(1, Math.round(W * dpr)); cvs.height = Math.max(1, Math.round(H * dpr));
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    var old = ctx;
+    ctx = c;
+    try {
+      if (sel.kind === "veh") {
+        var v = sel.item;
+        var ratio = v.type === "bike" ? 1.55 : 1.95;
+        var hh = Math.min(H * 0.82, W * 0.60 * ratio), ww = hh / ratio;
+        var col = vehCol(v);
+        c.save(); c.translate(W / 2, H * 0.52);
+        if (v.type === "bike") drawBike(ww, hh, v, col);
+        else drawCarBody(0, 0, ww, hh, col.a, col.b, { player: true, livery: liveryOf(v) });
+        drawChar(ww, hh, currentChar(), v.type);
+        c.restore();
+      } else {
+        var pch = sel.kind === "char" ? sel.item : currentChar();
+        var ao = sel.kind === "acc" ? sel.item : wornAcc();
+        var R = Math.min(H * 0.24, W * 0.17);
+        c.save(); c.translate(W / 2, H * 0.36);
+        drawBust(c, 0, 0, R, pch, ao);
+        c.restore();
+      }
+    } catch (e) {} finally { ctx = old; }
+    }
+
+    if (info) {
+      if (sel.kind === "veh") {
+        var vv = sel.item;
+        var spd = Math.round(vv.speed * 100), hnd = Math.round(vv.steer * 100);
+        var owned = SAVE.owned.indexOf(vv.id) >= 0 || vehUnlocked(vv);
+        var upHtml = '';
+        if (owned) {
+          var _have = 0, _total = 0;
+          for (var ui = 0; ui < UPG.length; ui++) { _have += upgRank(UPG[ui].id); _total += UPG[ui].max; }
+          var _maxed = _have >= _total;
+          upHtml = '<div class="guphead">UPGRADES</div>' +
+            '<button class="gupcta' + (_maxed ? ' max' : '') + '" id="gupcta" type="button">' +
+            (_maxed ? 'ALL ' + _total + ' BOUGHT' : _have + ' OF ' + _total + ' BOUGHT \u00b7 TAP TO UPGRADE') + '</button>';
+        } else {
+          upHtml = '<div class="guphead">UPGRADES</div><div class="gupnote">BUY IT TO UNLOCK ENGINE, TURBO, TYRES, SUSPENSION, BODY AND NITRO</div>';
+        }
+        info.innerHTML = '<div class="giname">' + vv.name + '</div>' +
+          '<div class="gitype">' + (vv.type === "bike" ? "BIKE" : "CAR") + ' \u00b7 ' + (vv.type === "bike" ? "FRAGILE" : "TOUGH") + ' \u00b7 ' + LIVERY[liveryOf(vv)].n + '</div>' +
+          '<div class="gspeed"><span>SPEED</span><b>' + spd + '</b><div class="gbar"><i style="width:' + Math.min(100, (spd - 80) * 3) + '%"></i></div></div>' +
+          '<div class="gstat"><span>HANDLING ' + hnd + '</span><div class="gbar"><i style="width:' + Math.min(100, (hnd - 80) * 3) + '%"></i></div></div>' + upHtml;
+        var _gc2 = document.getElementById("gupcta");
+        if (_gc2) _gc2.addEventListener("click", function (e) {
+          e.stopPropagation();
+          setGarageTab("upg"); buildLists(); drawGaragePreview();
+        });
+      } else if (sel.kind === "char") {
+        var cc = sel.item, rr = RARITY[cc.rar] || RARITY.common;
+        var wa = wornAcc();
+        info.innerHTML = '<div class="giname">' + cc.name + '</div>' +
+          '<div class="gitype" style="color:' + rr.col + '">' + rr.label + ' \u00b7 ' + (cc.price ? cc.price + " COINS" : "FREE") + '</div>' +
+          '<div class="gstat"><span>ACCESSORY</span><div class="gitype" style="margin:0;color:#cfe0ff">' + (wa ? wa.name.toUpperCase() : "NONE - SHOP TAB") + '</div></div>';
+      } else {
+        var aa = sel.item;
+        if (aa) {
+          info.innerHTML = '<div class="giname">' + aa.name + '</div>' +
+            '<div class="gitype">' + aa.slot + ' \u00b7 ' + (aa.price ? aa.price + " COINS" : "FREE") + '</div>' +
+            '<div class="gstat"><span>SHOWN ON</span><div class="gitype" style="margin:0;color:#cfe0ff">' + currentChar().name.toUpperCase() + '</div></div>';
+        } else info.innerHTML = '<div class="giname">PICK ONE</div>';
+      }
+    }
+
+    if (act) {
+      var label = "OWNED", dis = false, cls = "", fn = null;
+      if (sel.kind === "veh") {
+        var v2 = sel.item;
+        if (sel.active) { label = "EQUIPPED"; dis = true; cls = "worn"; }
+        else if (sel.owned) { label = "SELECT"; cls = "own"; fn = function () { SAVE.veh = v2.id; SAVE.save(); applyVehicle(); buildGarage(); Snd.pickup(); }; }
+        else if (!vehUnlocked(v2)) { label = "EARN AT LEVEL " + v2.lvl; dis = true; }
+        else { label = "SELECT"; cls = "own"; fn = function () { buyVehicle(v2); }; }
+      } else if (sel.kind === "char") {
+        var c2 = sel.item;
+        if (sel.active) { label = "WEARING"; dis = true; cls = "worn"; }
+        else if (sel.owned) { label = "WEAR"; cls = "own"; fn = function () { SAVE.char = c2.id; SAVE.save(); buildGarage(); Snd.pickup(); }; }
+        else { label = "BUY " + c2.price + " COINS"; dis = SAVE.coins < c2.price; fn = function () { buyChar(c2); }; }
+      } else {
+        var a2 = sel.item;
+        if (!a2) { label = "OWNED"; dis = true; }
+        else if (sel.active) { label = "WEARING"; dis = true; cls = "worn"; fn = function () { SAVE.acc = ""; SAVE.save(); buildGarage(); Snd.pickup(); }; }
+        else if (sel.owned) { label = "WEAR"; cls = "own"; fn = function () { SAVE.acc = a2.id; SAVE.save(); buildGarage(); Snd.pickup(); }; }
+        else { label = "BUY " + a2.price + " COINS"; dis = SAVE.coins < a2.price; fn = function () { buyAcc(a2); }; }
+      }
+      act.textContent = label;
+      act.disabled = dis;
+      act.className = cls;
+      act.onclick = function (e) { e.stopPropagation(); if (fn) fn(); };
+    }
+  }
+
+  

@@ -1,0 +1,66 @@
+/* ------------------------------------------------------------------- loop */
+  var lastTs = 0;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    if (!lastTs) lastTs = ts;
+    var dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (dt > 0.05) dt = 0.05;
+    if (dt < 0) dt = 0;
+    if (G.slowmo > 0) { G.slowmo -= dt; dt *= 0.45; }
+    if (!G.paused && !G.rotPaused) {
+      scrollPx += (G.mode === "home" ? 120 : curSpeed()) * dt * (G.mode === "dead" ? 0 : 1);
+      update(dt);
+    }
+    if (G.paused && G.mode === "play") {
+      /* keep drawing the frozen scene */
+    }
+    render();
+    /* watch the real frame rate and drop to the light renderer if the phone struggles */
+    if (PERF.auto) {
+      PERF.frames++;
+      if (!PERF.t0) PERF.t0 = ts;
+      if (ts - PERF.t0 > 2500) {
+        var fps = PERF.frames * 1000 / (ts - PERF.t0);
+        if (fps < 42 && !PERF.low) { PERF.low = true; resize(); }
+        PERF.frames = 0; PERF.t0 = ts;
+      }
+    }
+  }
+
+  function botStep() {
+    if (G.mode !== "play") return;
+    var spd = curSpeed();
+    var curLane = Math.round((G.px - G.roadX) / G.laneW - 0.5);
+    var bestLane = curLane, bestScore = -1e9;
+    for (var l = 0; l < 3; l++) {
+      var cx = laneCenter(l), tta = 3.0;
+      for (var i = 0; i < G.cars.length; i++) {
+        var c = G.cars[i];
+        if (Math.abs(c.x - cx) < (c.w + G.pw) / 2 + 12) {
+          if (Math.abs(c.y - G.py) < (c.h + G.ph) / 2 + 26) { tta = 0; break; }
+          if (c.y > G.py) continue;
+          var rel = Math.max(60, spd - spd * c.spd);
+          var t = (G.py - c.y - c.h * 0.5) / rel;
+          if (t < tta) tta = t;
+        }
+      }
+      if (!window.__tta || window.__ttaFrame !== Math.round(G.t * 60)) { window.__tta = [null, null, null]; window.__ttaFrame = Math.round(G.t * 60); }
+      window.__tta[l] = +tta.toFixed(2);
+      var sc = Math.min(tta, 3) * 100 - Math.abs(l - curLane) * 45;
+      if (l === curLane) sc += 6;
+      if (Math.abs(l - curLane) === 2) {
+        var mid = (l + curLane) / 2, midFree = true;
+        for (var q = 0; q < G.cars.length; q++) {
+          var mc = G.cars[q];
+          if (Math.abs(mc.x - laneCenter(mid)) < (mc.w + G.pw) / 2 + 12 && Math.abs(mc.y - G.py) < (mc.h + G.ph) / 2 + 90) midFree = false;
+        }
+        if (!midFree) sc -= 400;
+      }
+      if (sc > bestScore) { bestScore = sc; bestLane = l; }
+    }
+    G.ptx = laneCenter(bestLane);
+    if (TEST) window.__bot = { cur: curLane, best: bestLane, tta: window.__tta, cars: G.cars.map(function (c) { return c.lane + ":" + Math.round(c.y); }) };
+  }
+
+  

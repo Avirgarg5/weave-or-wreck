@@ -1,0 +1,110 @@
+/* ------------------------------------------------------------------ audio */
+  var Snd = (function () {
+    var ac = null, master = null, engine = null, noiseBuf = null;
+    var muted = false, userMuted = false;
+
+    function ensure() {
+      if (ac) return true;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        ac = new AC();
+        master = ac.createGain();
+        master.gain.value = muted ? 0 : 0.85;
+        master.connect(ac.destination);
+        var n = Math.floor(ac.sampleRate * 0.7);
+        noiseBuf = ac.createBuffer(1, n, ac.sampleRate);
+        var d = noiseBuf.getChannelData(0);
+        for (var i = 0; i < n; i++) d[i] = (rnd() * 2 - 1) * (1 - i / n);
+        return true;
+      } catch (e) { ac = null; return false; }
+    }
+    function unlock() {
+      if (!ensure()) return;
+      if (ac.state === "suspended") { try { ac.resume(); } catch (e) {} }
+    }
+    function now() { return ac ? ac.currentTime : 0; }
+
+    function env(g, t0, a, d, peak) {
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d);
+    }
+
+    function blip(freq, dur, type, vol, slideTo) {
+      if (!ac || muted) return;
+      var t0 = now();
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || "square";
+      o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+      env(g, t0, 0.005, dur, vol || 0.12);
+      o.connect(g); g.connect(master);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+
+    function noise(dur, vol, f0, f1, q) {
+      if (!ac || muted || !noiseBuf) return;
+      var t0 = now();
+      var s = ac.createBufferSource(); s.buffer = noiseBuf;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = q || 1.2;
+      f.frequency.setValueAtTime(f0, t0);
+      f.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t0 + dur);
+      var g = ac.createGain(); env(g, t0, 0.008, dur, vol || 0.2);
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t0); s.stop(t0 + dur + 0.05);
+    }
+
+    return {
+      unlock: unlock,
+      isMuted: function () { return muted; },
+      setUserMuted: function (v) { userMuted = v; this.applyMute(); },
+      setSdkMute: function (v) { this._sdk = !!v; this.applyMute(); },
+      applyMute: function () {
+        muted = !!this._sdk || !!userMuted;
+        if (master) master.gain.value = muted ? 0 : 0.85;
+        if (muted) this.stopEngine();
+      },
+      startEngine: function () {
+        if (!ensure() || muted || engine) return;
+        var o1 = ac.createOscillator(); o1.type = "sawtooth"; o1.frequency.value = 48;
+        var o2 = ac.createOscillator(); o2.type = "square"; o2.frequency.value = 71;
+        var f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 260; f.Q.value = 5;
+        var g = ac.createGain(); g.gain.value = 0.0001;
+        o1.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+        o1.start(); o2.start();
+        g.gain.setTargetAtTime(0.05, now(), 0.25);
+        engine = { o1: o1, o2: o2, f: f, g: g };
+      },
+      stopEngine: function () {
+        if (!engine || !ac) { engine = null; return; }
+        var e = engine; engine = null;
+        try {
+          e.g.gain.setTargetAtTime(0.0001, now(), 0.06);
+          setTimeout(function () { try { e.o1.stop(); e.o2.stop(); } catch (x) {} }, 320);
+        } catch (x) {}
+      },
+      enginePower: function (p) {
+        if (!engine || !ac) return;
+        p = clamp(p, 0, 1);
+        var f = 40 + p * 105;
+        engine.o1.frequency.setTargetAtTime(f, now(), 0.09);
+        engine.o2.frequency.setTargetAtTime(f * 1.49, now(), 0.09);
+        engine.f.frequency.setTargetAtTime(230 + p * 820, now(), 0.12);
+      },
+      whoosh: function (combo) { noise(0.26, 0.16, 1400 + combo * 140, 320, 2.2); },
+      crash: function () {
+        noise(0.5, 0.34, 900, 90, 0.9);
+        blip(180, 0.4, "sawtooth", 0.2, 40);
+      },
+      pickup: function () { blip(660, 0.08, "square", 0.1); setTimeout(function () { blip(990, 0.1, "square", 0.09); }, 70); },
+      boost: function () { blip(220, 0.45, "sawtooth", 0.13, 880); },
+      over: function () { blip(320, 0.18, "triangle", 0.1, 150); },
+      best: function () {
+        var seq = [523, 659, 784, 1046];
+        seq.forEach(function (f, i) { setTimeout(function () { blip(f, 0.14, "triangle", 0.11); }, i * 95); });
+      }
+    };
+  })();
+
+  

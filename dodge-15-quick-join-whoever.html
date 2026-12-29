@@ -1,0 +1,57 @@
+/* ---- quick join: whoever says hi in the same 2.6s window races together,
+     lowest id hosts ---- */
+  function netQuick(cb) {
+    netConnect(function (ok) {
+      if (!ok) { cb({ err: "offline" }); return; }
+      var myLv = levelInfo().lvl;
+      var seen = {};
+      seen[myNetId] = myLv;
+      var decided = false;
+      /* rooms match by level: a low-level player races low-level players */
+      function near(id) { return Math.abs((seen[id] || 1) - myLv) <= 2; }
+      NET.onMsg = function (t, d) {
+        if (t.indexOf("/quick") < 0) return;
+        if (d.t === "hi" && d.from) seen[d.from] = d.lv || 1;
+        if (d.t === "host" && d.code && !decided && Math.abs((d.lv || 1) - myLv) <= 2) {
+          decided = true;
+          cb({ role: "guest", code: d.code });
+        }
+      };
+      netSub(TOPIC + "quick");
+      setTimeout(function () { netPub(TOPIC + "quick", { t: "hi", lv: myLv }); }, 120);
+      setTimeout(function () {
+        if (decided) return;
+        var ids = Object.keys(seen).filter(near).sort();
+        if (ids[0] === myNetId) {
+          decided = true;
+          var code = "Q" + Math.random().toString(36).slice(2, 5).toUpperCase();
+          cb({ role: "host", code: code, players: ids.length });
+          setTimeout(function () { netPub(TOPIC + "quick", { t: "host", code: code, lv: myLv }); }, 400);
+        } else {
+          setTimeout(function () {
+            if (decided) return;
+            decided = true;
+            cb({ err: "nohost" });
+          }, 3000);
+        }
+      }, 2600);
+    });
+  }
+
+  function renderSeatsLobby() {
+    var guests = NET.guests.length;
+    var filled = 1 + guests;
+    var box = document.getElementById("lseats");
+    var room = document.getElementById("lroom");
+    if (room) room.textContent = (NET.code || RACE.room) ? "ROOM " + (NET.code || RACE.room) : "";
+    if (!box) return;
+    box.innerHTML = "";
+    for (var i = 0; i < RACE.maxPlayers; i++) {
+      var s = document.createElement("div");
+      s.className = "seat" + (i === 0 ? " me" : "") + (i < filled ? " filled" : "");
+      s.textContent = i === 0 ? "YOU" : (i < filled ? (NET.guests[i - 1] ? NET.guests[i - 1].name : "RACER") : "OPEN");
+      box.appendChild(s);
+    }
+  }
+
+  

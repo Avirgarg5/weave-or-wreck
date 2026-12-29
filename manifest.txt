@@ -21,6 +21,27 @@ race-12-micro-detail.html        # src/screens/race/   RACE3D, cut at its own se
 race-13-glb-loader.html        # src/screens/race/   RACE3D, cut at its own section banners
 race-14-state-machine.html        # src/screens/race/   RACE3D, cut at its own section banners
 race-15-showroom.html        # src/screens/race/   RACE3D, cut at its own section banners
-screens-41-dodge.html    # src/screens/   Traffic Weave, the 2D dodge
+dodge-00-setup.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-01-store.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-02-audio.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-03-sdk.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-04-ads.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-05-state.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-06-resize.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-07-pools.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-08-update.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-09-hud-v.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-10-performance-upgrades.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-11-race-mode.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-12-racing-mode-a.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-13-host-function-nethost.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-14-guest-function-netjoin.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-15-quick-join-whoever.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-16-race-lobby.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-17-render.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-18-input.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-19-phone-race-controls.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-20-loop.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
+dodge-21-boot.html        # src/screens/dodge/   Traffic Weave, cut at its own banners
 ui-50-ui.html            # src/ui/        controls, how-to, rotate, name, suggestion, daily run
 ui-60-story.html         # src/ui/        stage card, fps readout, reel, story opening, close

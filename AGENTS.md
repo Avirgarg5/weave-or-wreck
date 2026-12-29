@@ -67,3 +67,9 @@ needed a change to the code rather than a cut through it - stop and report inste
 Byte identity is what lets us skip a play test; break it and the play test comes back.
 
 The 2.1.27 baseline of the exact live bundle is `baseline-2.1.27.html` in the repo root, for diffing.
+
+## build.py is the only way the page gets built
+
+This is a rule, not a suggestion. The shipped `index.html` is never hand-edited again: change a part,
+run `python3 build.py`, and ship what it prints. If a fix has to be made and the build cannot produce the
+same bytes, the build wins and the fix goes into a part.
