@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.26";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.27";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -7540,7 +7540,11 @@ window.TRK = (function () {
         map: ftex, emissiveMap: ftex, emissive: 0xffd9b4,
         emissiveIntensity: S.stage === 3 ? 0.85 : 0.60, color: 0x6b6058, roughness: 0.58, metalness: 0.28
       }));
-      var podiumMat = new T.MeshStandardMaterial({ color: 0x202229, roughness: 0.82, metalness: 0.14 });
+      /* Podiums used to be a flat 0x202229 box, which read as a black slab at night: no map, no emissive,
+         nothing for the street light to catch. They now carry the same facade texture as the tower above
+         them at a low emissive, so a podium reads as a lit building rather than a hole in the skyline.
+         No gfxFacade here: podiums are short and instanced, and the interior-mapping cost is not worth it. */
+      var podiumMat = new T.MeshStandardMaterial({ map: ftex, emissiveMap: ftex, emissive: 0xffd9b4, emissiveIntensity: 0.22, color: 0x4a423c, roughness: 0.72, metalness: 0.18 });
       var im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat, st.count);
       var podiums = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), podiumMat, st.count);
       var tiers = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat, st.count);
