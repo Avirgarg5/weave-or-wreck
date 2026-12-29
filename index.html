@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.23";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.24";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -10161,6 +10161,7 @@ function gfxSunScreen(renderer, cam) {
       }
       R.sunWanted = n >= 2;
       applyShadowState();
+      try { if (window.__paintBuild) window.__paintBuild(n); } catch (e) {}
       if (S.cosmetic) S.cosmetic.forEach(function (mm) { if (mm) mm.visible = n >= 1; });
       var _cars = (S.me ? [S.me] : []).concat((S.cars || []).map(function (c) { return c.mesh; }));
       _cars.forEach(function (car) {
@@ -10947,7 +10948,8 @@ function gfxSunScreen(renderer, cam) {
     if(!el) return;
     var q=(function(){try{return localStorage.getItem("wowQuality")==="sharp"?"Sharp":"Smooth";}catch(e){return "Smooth";}})();
     var t=(tier===undefined||tier===null)?(q==="Sharp"?2:0):tier;
-    el.textContent="v"+(window.RACE_BUILD||"")+" \u00b7 "+q+" (tier "+t+")";
+    var cap=(q==="Sharp"&&t<2)?", capped for speed":"";
+    el.textContent="v"+(window.RACE_BUILD||"")+" \u00b7 "+q+" (tier "+t+cap+")";
   }catch(e){}
 };
 (function(){try{
