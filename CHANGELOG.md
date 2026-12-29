@@ -1,3 +1,12 @@
+## 2.1.13 - 29 Dec 2026
+
+- The clock no longer runs in slow motion on a slow machine. The fixed-timestep loop could catch up only 4
+  slices per frame, 67 ms of simulation, so a machine at 2-4 fps played the race at a crawl while the HUD
+  kept its 28-second story: a stage that reported 27.9 s took about four real minutes. The catch-up budget
+  is now 12 slices, 200 ms per frame, so anything down to 5 fps runs at real speed, and the per-frame
+  elapsed clamp matches that budget.
+- index md5 864dbf3558d6f4b8b1451cc09afbf79d, 1,552,301 bytes. APK versionCode 21, versionName 2.1.13, same release key.
+
 ## 2.1.12 - 29 Dec 2026
 
 - The car body's bank is clamped to about 20 degrees whatever the physics does, so a hard turn, a collision
