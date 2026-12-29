@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.24";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.25";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -16547,6 +16547,45 @@ window.showStageBanner = function (n) {
     document.body.appendChild(box);
     var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
   });
+})();
+</script>
+<script>
+/* Story opening. Portrait gets the 9x16 cut, landscape the 16x9 cut, so nothing is letterboxed on the
+   first thing anyone sees. Three rules this must never break: it is skippable, it shows its poster
+   immediately so there is no black gap, and it can never hold the game up - a failed or stalled video
+   dismisses itself and the menu underneath was never blocked. */
+(function () {
+  var KEY = "wowIntroSeen";
+  try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, "1"); } catch (e) {}
+  var portrait = window.innerHeight > window.innerWidth;
+  var src = portrait ? "story_9x16.mp4" : "story_16x9.mp4";
+  var poster = portrait ? "story_9x16.jpg" : "story_16x9.jpg";
+  var box = document.createElement("div");
+  box.id = "wowintro";
+  box.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#05070d;display:flex;align-items:center;justify-content:center";
+  var v = document.createElement("video");
+  v.src = src; v.poster = poster; v.playsInline = true; v.setAttribute("playsinline", "");
+  v.autoplay = true; v.muted = true; v.preload = "auto";
+  v.style.cssText = "width:100%;height:100%;object-fit:contain;background:#05070d";
+  var skip = document.createElement("button");
+  skip.textContent = "SKIP";
+  skip.style.cssText = "position:absolute;top:16px;right:16px;z-index:2;background:rgba(8,12,22,.72);color:#dfe9ff;border:1px solid rgba(223,233,255,.35);border-radius:10px;padding:9px 14px;font:700 12px system-ui,sans-serif;letter-spacing:.12em";
+  var done = false, timer = null;
+  function dismiss() {
+    if (done) return; done = true;
+    if (timer) { clearTimeout(timer); timer = null; }
+    try { v.pause(); } catch (e) {}
+    try { v.removeAttribute("src"); v.load(); } catch (e) {}
+    if (box.parentNode) box.parentNode.removeChild(box);
+  }
+  v.addEventListener("ended", dismiss);
+  v.addEventListener("error", dismiss);
+  box.addEventListener("click", dismiss);
+  skip.addEventListener("click", function (e) { e.stopPropagation(); dismiss(); });
+  box.appendChild(v); box.appendChild(skip);
+  document.body.appendChild(box);
+  timer = setTimeout(dismiss, 14000);
+  var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
 })();
 </script>
 </body>
