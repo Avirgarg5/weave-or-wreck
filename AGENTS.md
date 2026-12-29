@@ -50,3 +50,20 @@ index.html        the built, shipped bundle - do not hand-edit
 - One folder at a time. A move is done only when the game runs after it.
 - If a move breaks the tier guard or turns the bundle into more than one runtime file, stop and report
   rather than pushing through.
+
+## Known limitation: the parts are flat, and that is deliberate
+
+The GitHub web uploader cannot create subfolders and GitHub is not connected as an integration, so the
+parts sit at the repo root with the folder in the name (`core-00-head.html`, `race-07-world-pass.html`,
+`ui-50-ui.html`). The manifest records the folder each one belongs to. Do not burn a run trying to fake
+directories by creating files one at a time; a real `src/` tree needs a git route, which is a separate
+decision. Names sort by folder prefix, so the reading order still groups.
+
+## The build test that decides everything
+
+`python3 build.py` must print 1562503 bytes and md5 ac8efb95a33f914f7642f0e8bf3effaf for as long as the
+game has not changed. That is the test for every refactor move: if a move cannot hold the md5, the move
+needed a change to the code rather than a cut through it - stop and report instead of pushing through.
+Byte identity is what lets us skip a play test; break it and the play test comes back.
+
+The 2.1.27 baseline of the exact live bundle is `baseline-2.1.27.html` in the repo root, for diffing.
