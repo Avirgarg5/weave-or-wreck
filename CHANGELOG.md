@@ -1,3 +1,10 @@
+## 2.1.19 - 29 Dec 2026
+
+- The additive halo ring that sat under the player car (a 4.4 m ring texture at 28% additive) is switched off.
+  With the contact shadow now doing the work it read as a hover pad, which is the one thing a racing game must
+  not look like. The headlight pool on the road ahead stays.
+- index md5 6f0f7973e2350e87e783eab02c19b550, 1,556,383 bytes. APK versionCode 27, versionName 2.1.19, same release key.
+
 ## 2.1.18 - 29 Dec 2026
 
 - The coloured glow under every car is gone. In its place a soft dark contact shadow, tight to the wheelbase,

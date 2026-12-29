@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.18";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.19";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -9999,6 +9999,7 @@ function gfxSunScreen(renderer, cam) {
       new T.MeshBasicMaterial({ map: ringTex(hexRgb("#ffe0b0")), transparent: true, opacity: 0.28,
         blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
     meRing.rotation.x = -Math.PI / 2; meRing.position.y = 0.04; meRing.renderOrder = 4;
+    meRing.visible = false; /* the additive halo read as a hover pad; the contact shadow carries the car now */
     S.me.add(meRing);
     S.cosmetic = [headCone, meRing];
 
