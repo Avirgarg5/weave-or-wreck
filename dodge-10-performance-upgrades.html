@@ -1,0 +1,436 @@
+/* --------------------------------------------------- performance upgrades
+     Five modules, five ranks each, priced in coins. Every rank changes the
+     driving for real: top speed, acceleration, steering, grip off the track
+     and how many hits the car can take. */
+  var UPG = [
+    { id: "engine", n: "ENGINE", d: "+ TOP SPEED", max: 5, base: 600 },
+    { id: "turbo", n: "TURBO", d: "+ ACCELERATION", max: 5, base: 700 },
+    { id: "tyres", n: "TYRES", d: "+ HANDLING", max: 5, base: 550 },
+    { id: "susp", n: "SUSPENSION", d: "+ GRIP OFF TRACK", max: 5, base: 500 },
+    { id: "body", n: "BODY", d: "+ ARMOUR", max: 5, base: 800 },
+    { id: "nitro", n: "NITRO", d: "+ NITRO CHARGE AT THE START", max: 5, base: 900 }
+  ];
+  var upSel = 0;
+  /* each rank of a module opens at a level, so the car grows with the player */
+  /* nothing is gated: coins are the only thing an upgrade asks for */
+  function upLvReq(rank) { return 0; }
+  function upgRank(id) { return (SAVE.upg && SAVE.upg[id]) || 0; }
+  function upgPrice(u) {
+    var r = upgRank(u.id);
+    if (r >= u.max) return 0;
+    return Math.round((u.base * (1 + r * 0.85)) / 10) * 10;
+  }
+  function upgStats(extraId) {
+    var r = { engine: upgRank("engine"), turbo: upgRank("turbo"), tyres: upgRank("tyres"), susp: upgRank("susp"), body: upgRank("body") };
+    if (extraId && r[extraId] !== undefined && r[extraId] < 5) r[extraId] += 1;
+    return {
+      speed: Math.min(100, 52 + r.engine * 9),
+      accel: Math.min(100, 50 + r.turbo * 10),
+      handling: Math.min(100, 46 + r.tyres * 8 + r.susp * 4),
+      armor: Math.min(100, 40 + r.body * 12)
+    };
+  }
+  function buildUpPanel() {
+    var list = document.getElementById("uplist");
+    if (!list) return;
+    list.innerHTML = "";
+    for (var i = 0; i < UPG.length; i++) {
+      (function (u, idx) {
+        var rank = upgRank(u.id), price = upgPrice(u), segs = "";
+        for (var k = 0; k < u.max; k++) segs += '<i class="' + (k < rank ? "on" : (k === rank && idx === upSel ? "cur" : "")) + '"></i>';
+        var b = document.createElement("button");
+        b.className = "uprow2" + (idx === upSel ? " sel" : "");
+        var need = upLvReq(rank + 1), lvOk = levelInfo().lvl >= need;
+        b.innerHTML = '<div><div class="un">' + u.n + '</div><div class="ur">RANK ' + rank + '/' + u.max + ' \u00b7 ' + u.d + '</div><div class="upsegs">' + segs + '</div></div>' +
+          '<div class="up' + (rank >= u.max ? " max" : (lvOk ? "" : " lk")) + '">' + (rank >= u.max ? "MAX" : (lvOk ? price + " C" : "LVL " + need)) + '</div>';
+        b.onclick = function (e) { e.stopPropagation(); upSel = idx; buildUpPanel(); Snd.pickup(); };
+        list.appendChild(b);
+      })(UPG[i], i);
+    }
+    var u0 = UPG[upSel];
+    var now = upgStats(), next = upgStats(u0.id);
+    /* these are upgrade ratings on their own 0-100 scale, not the car stats the CARS tab shows,
+       so they do not borrow those names */
+    /* one composite line instead of four bars: the overall upgrade rating and what the selected
+       module would add to it */
+    var box = document.getElementById("upsum");
+    if (box) {
+      var ranks = 0, mx = 0;
+      for (var q2 = 0; q2 < UPG.length; q2++) { ranks += upgRank(UPG[q2].id); mx += UPG[q2].max; }
+      var overall = Math.round((now.speed + now.accel + now.handling + now.armor) / 4);
+      var nextOv = Math.round((next.speed + next.accel + next.handling + next.armor) / 4);
+      box.innerHTML = ranks + "/" + mx + " INSTALLED &middot; RATING " + overall +
+        (nextOv > overall ? " &middot; +" + (nextOv - overall) : "");
+    }
+    var co = document.getElementById("upcoins"); if (co) co.textContent = SAVE.coins;
+    var lv = document.getElementById("uplvl"); if (lv) lv.textContent = "LVL " + levelInfo().lvl;
+    var ins = document.getElementById("uinstall");
+    if (ins) {
+      var maxed = upgRank(u0.id) >= u0.max, price2 = upgPrice(u0);
+      var need2 = upLvReq(upgRank(u0.id) + 1), lvOk2 = levelInfo().lvl >= need2;
+      ins.textContent = maxed ? "MAXED OUT" : (lvOk2 ? ("INSTALL " + u0.n + " \u00b7 " + price2 + " COINS") : ("REACH LEVEL " + need2));
+      ins.disabled = maxed || !lvOk2 || SAVE.coins < price2;
+      ins.onclick = function (e) { e.stopPropagation(); installUpgrade(); };
+    }
+    drawUpPreview();
+  }
+  function installUpgrade() {
+    var u = UPG[upSel], price = upgPrice(u);
+    if (upgRank(u.id) >= u.max || SAVE.coins < price) return;
+    if (levelInfo().lvl < upLvReq(upgRank(u.id) + 1)) return;
+    SAVE.coins -= price;
+    SAVE.upg = SAVE.upg || {};
+    SAVE.upg[u.id] = upgRank(u.id) + 1;
+    SAVE.save();
+    Snd.pickup();
+    if (elGcoins) elGcoins.textContent = SAVE.coins;
+    buildUpPanel();
+  }
+  function drawUpPreview() {
+    var cvs = document.getElementById("upprev");
+    if (!cvs) return;
+    var c = cvs.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = cvs.clientWidth || 240, H = cvs.clientHeight || 200;
+    cvs.width = Math.max(1, Math.round(W * dpr)); cvs.height = Math.max(1, Math.round(H * dpr));
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    var old = ctx; ctx = c;
+    try {
+      var v = vehicle();
+      var ratio = v.type === "bike" ? 1.55 : 1.95;
+      var hh = Math.min(H * 0.62, W * 0.46 * ratio), ww = hh / ratio;
+      var cxp = W / 2, cyp = H * 0.62, rad = Math.max(ww, hh) * 0.60;
+      var rg = c.createRadialGradient(cxp, cyp, 4, cxp, cyp, rad * 1.15);
+      rg.addColorStop(0, "rgba(120,230,255,0.26)");
+      rg.addColorStop(1, "rgba(120,230,255,0)");
+      c.fillStyle = rg;
+      c.beginPath(); c.ellipse(cxp, cyp, rad * 1.15, rad * 0.44, 0, 0, 6.283); c.fill();
+      c.strokeStyle = "rgba(140,235,255,0.55)"; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(cxp, cyp, rad * 0.92, rad * 0.34, 0, 0, 6.283); c.stroke();
+      c.strokeStyle = "rgba(140,235,255,0.22)"; c.lineWidth = 6;
+      c.beginPath(); c.ellipse(cxp, cyp, rad * 0.70, rad * 0.26, 0, 0, 6.283); c.stroke();
+      c.save();
+      c.translate(cxp, cyp - hh * 0.12);
+      var col = vehCol(v);
+      if (v.type === "bike") drawBike(ww, hh, v, col);
+      else drawCarBody(0, 0, ww, hh, col.a, col.b, { player: true, livery: liveryOf(v) });
+      drawChar(ww, hh, currentChar(), v.type);
+      c.restore();
+    } catch (e) {} finally { ctx = old; }
+  }
+
+  function buildGarage() {
+    elGcoins.textContent = SAVE.coins;
+    setGarageTab(gTab);
+    buildColorPalette();
+    buildLiveryPicker();
+    buildLists();
+    drawGaragePreview();
+  }
+
+  function renderVeh() {
+    elGlist.innerHTML = "";
+    VEHICLES.forEach(function (v) {
+      var owned = SAVE.owned.indexOf(v.id) >= 0 || vehUnlocked(v);
+      var active = SAVE.veh === v.id;
+      var picked = gSel.kind === "veh" && gSel.id === v.id;
+      var row = document.createElement("div");
+      row.className = "vrow" + (active ? " active" : "") + (owned ? "" : " locked") + (picked ? " sel" : "");
+      row.addEventListener("click", function (e) { e.stopPropagation(); pick("veh", v.id); });
+
+      var sw = document.createElement("div");
+      sw.className = "vsw";
+      if (v.type === "bike") sw.style.width = "44px";   /* a 15 px bike chip was the narrowest tap target in the garage */
+      var vcc = vehCol(v);
+      sw.style.background = "linear-gradient(160deg," + vcc.a + "," + vcc.b + ")";
+      row.appendChild(sw);
+
+      var meta = document.createElement("div");
+      meta.className = "vmeta";
+      var nm = document.createElement("div");
+      nm.className = "vname";
+      nm.textContent = v.name;
+      var tp = document.createElement("span");
+      tp.className = "vtype";
+      tp.textContent = v.type === "bike" ? "BIKE" : "CAR";
+      nm.appendChild(tp);
+      meta.appendChild(nm);
+      var st = document.createElement("div");
+      st.className = "vstats";
+      /* two labelled values per row: toughness spans 0.72-0.78 across the six cars, so it is not a column.
+         the level lives in the pill on the right, not here. */
+      st.innerHTML = "<span>SPD " + Math.round(v.speed * 100) + "</span><span>HND " + Math.round(v.steer * 100) + "</span>";
+      meta.appendChild(st);
+      row.appendChild(meta);
+
+      var btn = document.createElement("button");
+      btn.className = "vbtn";
+      if (active) { btn.textContent = "EQUIPPED"; btn.disabled = true; }
+      else if (owned) {
+        btn.textContent = "SELECT";
+        btn.addEventListener("click", function (e) { e.stopPropagation(); SAVE.veh = v.id; SAVE.save(); applyVehicle(); buildGarage(); Snd.pickup(); });
+      } else if (!vehUnlocked(v)) { btn.textContent = "LEVEL " + v.lvl; btn.disabled = true; btn.title = "Earn it at level " + v.lvl; }
+      else { btn.textContent = "SELECT"; btn.addEventListener("click", function (e) { e.stopPropagation(); buyVehicle(v); }); }
+      row.appendChild(btn);
+      elGlist.appendChild(row);
+    });
+  }
+
+  function renderChars() {
+    var list = document.getElementById("clist");
+    if (!list) return;
+    list.innerHTML = "";
+    var sorted = CHARS.slice().sort(function (a, b) { return a.price - b.price; });
+    sorted.forEach(function (ch) {
+      var owned = SAVE.chars.indexOf(ch.id) >= 0;
+      var active = SAVE.char === ch.id;
+      var rar = RARITY[ch.rar] || RARITY.common;
+      var picked = gSel.kind === "char" && gSel.id === ch.id;
+      var row = document.createElement("div");
+      row.className = "crow" + (active ? " on" : "") + (picked ? " sel" : "");
+      row.addEventListener("click", function (e) { e.stopPropagation(); pick("char", ch.id); });
+
+      var av = document.createElement("canvas");
+      av.className = "cav";
+      av.width = 68; av.height = 68;
+      var avc = av.getContext("2d");
+      avc.scale(2, 2);
+      drawBust(avc, 17, 13, 7.5, ch, wornAcc());
+      row.appendChild(av);
+
+      var main = document.createElement("div");
+      main.className = "cmain";
+      var nm = document.createElement("div");
+      nm.className = "cname";
+      nm.textContent = ch.name;
+      var rr = document.createElement("div");
+      rr.className = "crar";
+      rr.style.color = rar.col;
+      rr.textContent = rar.label + (ch.price ? "  \u00b7  " + ch.price + " COINS" : "  \u00b7  FREE");
+      main.appendChild(nm); main.appendChild(rr);
+      row.appendChild(main);
+
+      var btn = document.createElement("button");
+      if (active) { btn.textContent = "WORN"; btn.className = "eq"; btn.disabled = true; }
+      else if (owned) {
+        btn.textContent = "WEAR"; btn.className = "own";
+        btn.addEventListener("click", function (e) { e.stopPropagation(); SAVE.char = ch.id; SAVE.save(); buildGarage(); Snd.pickup(); });
+      } else { btn.textContent = "VIEW"; btn.addEventListener("click", function (e) { e.stopPropagation(); pick("char", ch.id); }); }
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+  }
+
+  function renderAccs() {
+    var list = document.getElementById("alist");
+    if (!list) return;
+    list.innerHTML = "";
+    var sorted = ACCS.slice().sort(function (a, b) { return a.price - b.price; });
+    sorted.forEach(function (a) {
+      var owned = ownsAcc(a.id);
+      var active = SAVE.acc === a.id;
+      var picked = gSel.kind === "acc" && gSel.id === a.id;
+      var row = document.createElement("div");
+      row.className = "crow" + (active ? " on" : "") + (picked ? " sel" : "");
+      row.addEventListener("click", function (e) { e.stopPropagation(); pick("acc", a.id); });
+
+      var av = document.createElement("canvas");
+      av.className = "cav";
+      av.width = 68; av.height = 68;
+      var avc = av.getContext("2d");
+      avc.scale(2, 2);
+      drawBust(avc, 17, 13, 7.5, currentChar(), a);
+      row.appendChild(av);
+
+      var main = document.createElement("div");
+      main.className = "cmain";
+      var nm = document.createElement("div");
+      nm.className = "cname";
+      nm.textContent = a.name;
+      var rr = document.createElement("div");
+      rr.className = "crar";
+      rr.style.color = "#8fa6c8";
+      rr.textContent = a.slot + "  \u00b7  " + (a.price ? a.price + " COINS" : "FREE");
+      main.appendChild(nm); main.appendChild(rr);
+      row.appendChild(main);
+
+      var btn = document.createElement("button");
+      if (active) { btn.textContent = "ON"; btn.className = "eq"; btn.disabled = true; }
+      else if (owned) {
+        btn.textContent = "WEAR"; btn.className = "own";
+        btn.addEventListener("click", function (e) { e.stopPropagation(); SAVE.acc = a.id; SAVE.save(); buildGarage(); Snd.pickup(); });
+      } else { btn.textContent = "VIEW"; btn.addEventListener("click", function (e) { e.stopPropagation(); pick("acc", a.id); }); }
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+  }
+
+  function buildBoosters() {
+    if (!elBlist) return;
+    elBlist.innerHTML = "";
+    BOOSTERS.forEach(function (b) {
+      var owned = hasBoost(b.id);
+      var row = document.createElement("div");
+      row.className = "vrow" + (owned ? " active" : " locked");
+      var meta = document.createElement("div");
+      meta.className = "vmeta";
+      var nm = document.createElement("div");
+      nm.className = "vname";
+      nm.textContent = b.name;
+      meta.appendChild(nm);
+      var st = document.createElement("div");
+      st.className = "vstats";
+      st.textContent = b.blurb;
+      meta.appendChild(st);
+      row.appendChild(meta);
+      var btn = document.createElement("button");
+      btn.className = "vbtn";
+      if (owned) { btn.textContent = "OWNED"; btn.disabled = true; }
+      else {
+        btn.textContent = b.price + " COINS";
+        if (SAVE.coins < b.price) btn.disabled = true;
+        btn.addEventListener("click", function () {
+          if (SAVE.coins < b.price) return;
+          SAVE.coins -= b.price;
+          SAVE.boost.push(b.id);
+          SAVE.save();
+          buildGarage();
+          Snd.pickup();
+          pop("UPGRADE UNLOCKED", G.W / 2, G.H * 0.4, "#a6ff4d", 20);
+        });
+      }
+      row.appendChild(btn);
+      elBlist.appendChild(row);
+    });
+  }
+
+  function setBlocked(on, label) {
+    if (on) {
+      if (elBlockText) elBlockText.textContent = label || "LOADING";
+      elBlocker.classList.add("show");
+    } else {
+      elBlocker.classList.remove("show");
+    }
+  }
+
+  var noteTimer = null;
+  function flashNote(text) {
+    if (!elAdnote) return;
+    elAdnote.textContent = text;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () { refreshAdUi(); }, 2600);
+  }
+
+  function refreshAdUi() {
+    var adsOk = Ads.ready();
+    var coinsLeft = Math.max(0, AD_PER_DAY - SAVE.adUsed);
+    var canRevive = G.revivesLeft > 0 && G.mode === "dead";
+    var showReviveAd = adsOk && canRevive;
+    var showReviveCoins = canRevive && SAVE.coins >= REVIVE_COST;
+
+    if (elAdCoins) {
+      elAdCoins.style.display = (adsOk && coinsLeft > 0) ? "" : "none";
+      elAdCoins.textContent = "WATCH AD  +" + AD_COINS + "  (" + coinsLeft + " left)";
+    }
+    if (elReviveAd) elReviveAd.style.display = showReviveAd ? "" : "none";
+    if (elReviveCoins) elReviveCoins.style.display = showReviveCoins ? "" : "none";
+    if (elRetry) elRetry.classList.toggle("solo", !showReviveAd && !showReviveCoins);
+    if (elReviveNote) {
+      elReviveNote.textContent = (showReviveAd || showReviveCoins)
+        ? ("REVIVES LEFT THIS RUN: " + G.revivesLeft + " / 2")
+        : "";
+    }
+    if (elAdnote) {
+      if (!adsOk && Ads.note) elAdnote.textContent = Ads.note;
+      else if (!adsOk && CG.onCrazyGames()) elAdnote.textContent = "";
+      else elAdnote.textContent = "";
+    }
+  }
+
+  function watchCoinAd() {
+    if (!Ads.ready() || SAVE.adUsed >= AD_PER_DAY) return;
+    setBlocked(true, "AD");
+    CG.requestAd("rewarded", function (res) {
+      setBlocked(false);
+      if (res.status === "finished") {
+        SAVE.adUsed++;
+        SAVE.coins += AD_COINS;
+        SAVE.save();
+        Snd.pickup();
+        flashNote("+" + AD_COINS + " COINS ADDED");
+        refreshAdUi();
+      } else {
+        Ads.onError(res.code);
+        if (res.status === "error" && res.code !== "adsDisabled" && res.code !== "adblock") flashNote("NO AD AVAILABLE, TRY AGAIN");
+        if (res.status === "timeout") flashNote("NO AD AVAILABLE, TRY AGAIN");
+      }
+    });
+  }
+
+  function reviveAd() {
+    if (!Ads.ready() || G.revivesLeft <= 0) return;
+    setBlocked(true, "AD");
+    CG.requestAd("rewarded", function (res) {
+      setBlocked(false);
+      if (res.status === "finished") {
+        G.revivesLeft--;
+        reviveNow();
+      } else {
+        Ads.onError(res.code);
+        flashNote("NO AD AVAILABLE, TRY AGAIN");
+      }
+    });
+  }
+
+  function reviveWithCoins() {
+    if (G.revivesLeft <= 0 || SAVE.coins < REVIVE_COST) return;
+    SAVE.coins -= REVIVE_COST;
+    SAVE.save();
+    G.revivesLeft--;
+    Snd.pickup();
+    reviveNow();
+  }
+
+  function showOver(s, prevV) {
+    var isBest = s >= SAVE.best && s > 0;
+    elFscore.textContent = s;
+    var vid = vehicle().id;
+    /* one BEST, said once: this line used to repeat the score three times over
+       ("BEST 157 - CLASSIC COUPE 157 - DODGING") and read as noise next to the big SCORE above it */
+    elFbest.textContent = "BEST " + Math.floor(SAVE.best);
+    elNew.classList.toggle("on", isBest);
+    var li = levelInfo();
+    var mco = modeById(G.gm);
+    var wt = document.getElementById("wrecked");
+    if (wt) wt.textContent = (G.finishReason === "time") ? "TIME UP" : "WRECKED";
+    elRank.textContent = (mco.id !== "endless" ? mco.name + "  \u00b7  " : "") + rankFor(s);
+    if (elLvlLine) elLvlLine.textContent = "LEVEL " + li.lvl + (li.hi ? "  \u00b7  " + (li.hi - li.xp) + " XP TO LEVEL " + (li.lvl + 1) : "");
+    if (elLvlBar) elLvlBar.style.width = (li.frac * 100).toFixed(1) + "%";
+    if (elLvlUp) {
+      if (G.levelUp) {
+        elLvlUp.textContent = "LEVEL UP!  LVL " + G.levelUp.lvl + "  \u00b7  +" + G.levelUp.coins + " COINS";
+        elLvlUp.classList.add("on");
+      } else elLvlUp.classList.remove("on");
+    }
+    var nu = nextUnlock();
+    var g = nextGoal(s);
+    if (nu) {
+      if (li.lvl < nu.lvl) {
+        elNext.textContent = "NEXT: " + nu.name.toUpperCase() + "  \u00b7  LVL " + nu.lvl + "  \u00b7  " + nu.price + " COINS  \u00b7  " + (LEVELS[nu.lvl - 1] - li.xp) + " XP TO LVL " + nu.lvl;
+      } else {
+        var need = Math.max(0, nu.price - SAVE.coins);
+        elNext.textContent = "NEXT: " + nu.name.toUpperCase() + "  \u00b7  LVL " + nu.lvl + " OK  \u00b7  " + (need > 0 ? "NEED " + need + " MORE COINS" : "READY IN GARAGE");
+      }
+    } else {
+      elNext.textContent = g ? (g - s) + " MORE TO " + (g >= 1000 ? (g / 1000) + "K" : g) : "ALL VEHICLES UNLOCKED";
+    }
+    elCoinsEarned.textContent = "+" + G.coinsRun + " COINS  \u00b7  " + SAVE.coins + " TOTAL";
+    G.reviveOffered = (G.revivesLeft > 0);
+    refreshAdUi();
+    elOver.classList.add("show"); document.body.classList.add("wrecked");
+    if (isBest && s > 0) { Snd.best(); CG.happytime(); }
+    else Snd.over();
+  }
+
+  

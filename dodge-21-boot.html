@@ -1,0 +1,189 @@
+/* ------------------------------------------------------------------- boot */
+  function boot() {
+    resize();
+    SAVE.load();
+    if (TEST && QS.get("theme")) { SAVE.theme = QS.get("theme"); }
+    if (TEST && QS.get("char")) { SAVE.char = QS.get("char"); if (SAVE.chars.indexOf(QS.get("char")) < 0) SAVE.chars.push(QS.get("char")); }
+    applyTheme();
+    if (TEST && QS.get("veh") && vehById(QS.get("veh"))) { SAVE.veh = QS.get("veh"); SAVE.owned.push(SAVE.veh); }
+    G.best = SAVE.best;
+    hudCache.best = -1;
+    syncHud();
+    if (TEST) { window.__rc = RC; window.__race = RACE; window.__net = NET; }
+    if (TEST && QS.get("coins")) SAVE.coins = parseInt(QS.get("coins"), 10) || 0;
+    if (TEST && QS.get("xp")) SAVE.xp = parseInt(QS.get("xp"), 10) || 0;
+    if (TEST && SIM > 0) startRun(); else showHome();
+    /* the garage is a whole panel of cards and previews; it is not needed to see the menu */
+    setTimeout(function () { try { buildGarage(); } catch (e) {} }, 120);
+    if (TEST && QS.get("auto") === "play") setTimeout(function () { if (elPlay) elPlay.click(); }, 60);
+    if (TEST && QS.get("mode")) setTimeout(function () {
+      var mq = QS.get("mode");
+      if (QS.get("track")) RACE.trackId = parseInt(QS.get("track"), 10) || 0;
+      if (mq === "race3d") { startRace3D(parseInt(QS.get("rclvl") || String(SAVE.rlvl || 1), 10)); return; }
+      if (mq === "race") { startRaceLevel(parseInt(QS.get("rclvl") || String(SAVE.rlvl || 1), 10), parseInt(QS.get("seats") || "5", 10)); return; }
+      if (mq === "score") {
+        startScore();
+        var ffs = parseInt(QS.get("ff") || "0", 10);
+        for (var fs = 0; fs < ffs && G.mode === "race"; fs++) updateRace(1 / 60);
+        var wf = 0, mid = 0;
+        for (var q2 = 0; q2 < RACE.traffic.length; q2++) {
+          var tt = RACE.traffic[q2];
+          if (tt.weave) wf++;
+          if (tt.weave && Math.abs(tt.x - tt.tx) > 3) mid++;
+        }
+        document.title = "cars=" + RACE.traffic.length + " weave=" + wf + " mid=" + mid +
+          " dist=" + Math.round(RACE.dist) + " phase=" + RACE.phase;
+        return;
+      }
+      startRun(mq); G.armed = true;
+      if (QS.get("tl")) G.timeLeft = parseFloat(QS.get("tl"));
+      var ff = parseInt(QS.get("ff") || "0", 10);
+      for (var fi = 0; fi < ff && G.mode === "play"; fi++) update(1 / 60);
+    }, 80);
+    if (TEST && QS.get("lobby")) setTimeout(function () {
+      openLobby();
+      var lb = String(QS.get("lobby"));
+      if (lb === "create") createRoom();
+      else if (lb === "quick") quickJoin();
+      else if (lb.indexOf("join:") === 0) {
+        var inp = document.getElementById("lcode");
+        if (inp) inp.value = lb.slice(5).toUpperCase();
+        joinRoom();
+      }
+    }, 140);
+    if (TEST && QS.get("res")) setTimeout(function () { startRace(7); RACE.phase = "go"; finishRace(); }, 140);
+    if (TEST && QS.get("ffrc")) setTimeout(function () {
+      var n3 = parseInt(QS.get("ffrc"), 10) || 0;
+      for (var gi2 = 0; gi2 < n3 && G.mode === "rcrace"; gi2++) rcUpdate(1 / 60);
+    }, 420);
+    if (TEST && QS.get("ffrace")) setTimeout(function () {
+      var n2 = parseInt(QS.get("ffrace"), 10) || 0;
+      for (var gi = 0; gi < n2 && G.mode === "race"; gi++) updateRace(1 / 60);
+    }, 400);
+    if (TEST && QS.get("auto") === "garage") setTimeout(function () { if (elHomeGarage) elHomeGarage.click(); }, 60);
+    if (TEST && QS.get("gtab")) setTimeout(function () { setGarageTab(QS.get("gtab")); buildLists(); drawGaragePreview(); }, 120);
+    if (TEST && QS.get("buy")) setTimeout(function () { var pb = String(QS.get("buy")).split(":"); pick(pb[0], pb[1]); setTimeout(function () { var ab = document.getElementById("gact"); if (ab && !ab.disabled) ab.click(); }, 80); }, 200);
+    if (TEST && QS.get("sel")) setTimeout(function () { var pp = String(QS.get("sel")).split(":"); pick(pp[0], pp[1]); }, 180);
+    if (SIM > 0) {
+      G.hintShown = true;
+      G.armed = true;
+      G.minSeen = 1e9;
+      for (var i = 0; i < SIM * 60 && G.mode === "play"; i++) {
+        botStep();
+        scrollPx += curSpeed() / 60;
+        for (var ci = 0; ci < G.cars.length; ci++) {
+          var cc = G.cars[ci];
+          if (!cc._seen && cc.y + cc.h > 0) {
+            cc._seen = true;
+            if (G.py - cc.y < G.minSeen) G.minSeen = G.py - cc.y;
+          }
+        }
+        update(1 / 60);
+      }
+      document.title = (window.__bot ? JSON.stringify(window.__bot) + " " : "") + (window.__crash ? JSON.stringify(window.__crash) + " " : "") + "t=" + G.t.toFixed(2) + " mode=" + G.mode + " cars=" + G.cars.length + " px=" + Math.round(G.px) + " safe=" + G.safeLane + " score=" + Math.floor(G.score) + " minSeen=" + Math.round(G.minSeen) + " py=" + Math.round(G.py);
+      if (SCENE === "dead") { G.score = 1842; G.best = 2400; G.adDue = 3; die(); }
+      if (SCENE === "garage") {
+        SAVE.coins = 1600;
+        SAVE.boost = ["shield"];
+        SAVE.owned = ["hatch", "cab"];
+        SAVE.veh = "cab";
+        applyVehicle();
+        buildGarage();
+        if (window.RACE3D && RACE3D.heroStop) RACE3D.heroStop(); if (elHome) elHome.classList.remove("show");
+        elGaragePanel.classList.add("show");
+      }
+      if (SCENE === "ms") {
+        G.score = 499; G.coinsRun = 0; G.coinBoostT = 0; G.msIndex = 0;
+        G.armed = true;
+        for (var k = 0; k < 120; k++) update(1 / 60);
+        document.title = "ms score=" + Math.floor(G.score) + " coins=" + G.coinsRun.toFixed(1) + " boost=" + G.coinBoostT.toFixed(1) + " msIndex=" + G.msIndex;
+      }
+      if (SCENE === "adtest") {
+        G.mode = "dead";
+        var before = SAVE.coins;
+        watchCoinAd();
+        document.title = "adtest coins " + before + "->" + SAVE.coins + " used=" + SAVE.adUsed + " note=" + (elAdnote ? elAdnote.textContent : "");
+      }
+      if (SCENE === "revive") {
+        G.score = 640; G.dist = 24000; G.nearMisses = 9; SAVE.coins = 400; G.adDue = 0;
+        G.revivesLeft = 2; G.mode = "crash"; die();
+      }
+      if (SCENE === "crash") { crash(G.cars[0] || { x: G.px, y: G.py, w: G.pw, h: G.ph }); }
+    }
+    CG.loadingStart();
+    CG.loadingStop();
+    requestAnimationFrame(frame);
+  }
+
+  /* CrazyGames username and avatar: shown in the garage and on the result card, guest path stays clean */
+  var CGUSER = { name: "", avatar: "" };
+  function sdkUser() {
+    try {
+      var sdk = window.CrazyGames && window.CrazyGames.SDK;
+      if (!sdk || !sdk.user || !sdk.user.getUser) return;
+      Promise.resolve(sdk.user.getUser()).then(function (u) {
+        if (!u || !u.username) return;
+        CGUSER.name = u.username;
+        CGUSER.avatar = u.profilePictureUrl || u.avatar || "";
+        var chip = document.getElementById("cguser");
+        if (!chip) return;
+        chip.innerHTML = "";
+        if (CGUSER.avatar) { var im = document.createElement("img"); im.src = CGUSER.avatar; im.alt = ""; chip.appendChild(im); }
+        var sp = document.createElement("span"); sp.textContent = (/^User\d+$/i.test(CGUSER.name || "") ? "YOU" : CGUSER.name); chip.appendChild(sp);
+        chip.style.display = "";
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  window.__twOnSdk = function () {
+    sdkUser();
+    SAVE.load();
+    applyTheme();
+    if (TEST && QS.get("veh") && vehById(QS.get("veh"))) { SAVE.veh = QS.get("veh"); SAVE.owned.push(SAVE.veh); }
+    G.best = SAVE.best;
+    hudCache.best = -1;
+    syncHud();
+    buildGarage();
+    Ads.probe();
+    refreshAdUi();
+  };
+
+  if (TEST && QS.get("ads") === "fake") window.__fakeAds = true;
+  if (TEST) { var gpz = document.getElementById("garagePanel"); if (gpz) gpz.style.animation = "none"; }
+
+  if (TEST) {
+    window.TW = {
+      G: G, SAVE: SAVE, VEHICLES: VEHICLES, Ads: Ads, startRun: startRun, retry: retry, resize: resize,
+      steerLane: steerLane, steerTo: steerTo, spawnWave: spawnWave, nearMiss: nearMiss, crash: crash,
+      die: die, watchCoinAd: watchCoinAd, reviveAd: reviveAd, reviveWithCoins: reviveWithCoins,
+      buildGarage: buildGarage, applyVehicle: applyVehicle, refreshAdUi: refreshAdUi
+    };
+    window.TW.RACE = RACE; window.TW.updateRace = updateRace;
+    window.TW.RC = RC; window.TW.updateRC = rcUpdate; window.TW.startRaceLevel = startRaceLevel; window.TW.rcNitro = rcNitroFire;
+  }
+
+  PERF.low = detectLowEnd();
+  /* the SDK tag is async: keep trying until it lands, so a slow CDN never leaves ads and progress save off */
+  (function bootSdk(tries) {
+    if (CG.boot()) return;
+    if ((tries || 0) > 50) return;
+    setTimeout(function () { bootSdk((tries || 0) + 1); }, 200);
+  })(0);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+
+</script>
+<div id="wowctl" aria-hidden="false">
+  <div id="wowctlcard">
+    <b>HOW TO PLAY</b>
+    <div class="ctlsec"><h4>THE RACE</h4><p>You start last on the grid. Pass all five rivals before the finish. A crash ends the run.</p></div>
+    <div class="ctlsec"><h4>STEER ON A PHONE</h4><p>Drag left or right on the road. Keep your thumb down to hold speed, lift it to coast.</p></div>
+    <div class="ctlsec"><h4>STEER ON A KEYBOARD</h4><p>Arrow keys or A and D to steer. Space fires nitro.</p></div>
+    <div class="ctlsec"><h4>NITRO</h4><p>Flick up on the phone, or tap NITRO, or press space. One charge is one two second burst. A blue pickup gives a charge, and so does every third clean near miss.</p></div>
+    <div class="ctlsec"><h4>GREEN PICKUP</h4><p>Eight seconds of shield. It takes one crash for you.</p></div>
+    <div class="ctlsec"><h4>SCORE AND COINS</h4><p>Speed and near misses build the score. Coins buy cars and upgrades in the garage.</p></div>
+    <button id="wowctlgot">GOT IT</button>
+  </div>
+</div>
+<div id="wowno3d" role="status"></div>

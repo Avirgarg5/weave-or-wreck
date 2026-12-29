@@ -1,0 +1,292 @@
+/* ---------------------------------------------------- phone race controls */
+  var elRctrl = document.getElementById("rctrl");
+  var elStick = document.getElementById("rstick");
+  var elKnob = document.getElementById("rknob");
+  var elGas = document.getElementById("rgas");
+  var elBrake = document.getElementById("rbrake");
+  var stickPtr = null;
+
+  function raceControls(on) {
+    RACE.ctrlOn = !!on;
+    /* touch is drag and tap only: the pad layer never shows */
+    if (elRctrl) elRctrl.classList.remove("on");
+    var m = document.getElementById("mute");
+    if (m) m.style.display = on ? "none" : "";
+    RACE.gas = false; RACE.brake = false; RACE.stick = 0;
+    if (!on) RACE.steer = 0;
+    if (elKnob) elKnob.style.transform = "translate(0px,0px)";
+    if (elGas) elGas.classList.remove("act");
+    if (elBrake) elBrake.classList.remove("act");
+  }
+  function stickMove(e) {
+    var r = elStick.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var max = r.width * 0.33;
+    var dx = e.clientX - cx, dy = e.clientY - cy;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (d > max) { dx *= max / d; dy *= max / d; }
+    if (elKnob) elKnob.style.transform = "translate(" + dx + "px," + dy + "px)";
+    var s2 = dx / max;
+    if (Math.abs(s2) < 0.12) s2 = 0;
+    RACE.stick = Math.max(-1, Math.min(1, s2));
+    RACE.steer = RACE.stick;
+  }
+  function stickEnd(e) {
+    if (stickPtr !== null && e && e.pointerId !== stickPtr) return;
+    stickPtr = null; RACE.stick = 0; RACE.steer = 0;
+    if (elKnob) elKnob.style.transform = "translate(0px,0px)";
+  }
+  if (elStick) {
+    elStick.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      stickPtr = e.pointerId;
+      try { elStick.setPointerCapture(e.pointerId); } catch (x) {}
+      stickMove(e);
+    }, { passive: false });
+    elStick.addEventListener("pointermove", function (e) {
+      if (stickPtr !== e.pointerId) return;
+      e.preventDefault(); stickMove(e);
+    }, { passive: false });
+    elStick.addEventListener("pointerup", stickEnd);
+    elStick.addEventListener("pointercancel", stickEnd);
+    elStick.addEventListener("lostpointercapture", stickEnd);
+  }
+  if (true) { setTimeout(function () { bindNitro(); bindDrag(); }, 0); }
+  /* drag anywhere to steer, tap to fire nitro: no stick, no pads */
+  var dragPtr = null, dragX0 = 0, dragT0 = 0, dragMoved = 0;
+  function bindDrag() {
+    cv.addEventListener("pointerdown", function (e) {
+      if (G.mode !== "race" && G.mode !== "rcrace") return;
+      dragPtr = e.pointerId; dragX0 = e.clientX; dragT0 = Date.now(); dragMoved = 0;
+      try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    }, { passive: true });
+    cv.addEventListener("pointermove", function (e) {
+      if (dragPtr !== e.pointerId) return;
+      var dx = e.clientX - dragX0;
+      dragMoved = Math.max(dragMoved, Math.abs(dx));
+      var st = clamp(dx / Math.max(60, G.W * 0.16), -1, 1);
+      if (G.mode === "rcrace") RC.steer = st;
+      else { RACE.steer = st; RACE.stick = st; }
+    }, { passive: true });
+    function end(e) {
+      if (dragPtr !== e.pointerId) return;
+      dragPtr = null;
+      if (dragMoved < 12 && Date.now() - dragT0 < 320 && G.mode === "rcrace") rcNitroFire();
+      if (G.mode === "rcrace") RC.steer = 0;
+      else { RACE.steer = 0; RACE.stick = 0; }
+    }
+    cv.addEventListener("pointerup", end);
+    cv.addEventListener("pointercancel", end);
+    cv.addEventListener("lostpointercapture", end);
+  }
+
+  function bindNitro() {
+    var nb = document.getElementById("rnitro");
+    if (!nb) return;
+    nb.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      nb.classList.add("act");
+      rcNitroFire();
+    }, { passive: false });
+    function up() { nb.classList.remove("act"); }
+    nb.addEventListener("pointerup", up);
+    nb.addEventListener("pointercancel", up);
+    nb.addEventListener("pointerleave", up);
+  }
+
+  function holdPad(el, key) {
+    if (!el) return;
+    el.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      RACE[key] = true; el.classList.add("act");
+      try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    }, { passive: false });
+    function up() { RACE[key] = false; el.classList.remove("act"); }
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("lostpointercapture", up);
+  }
+  holdPad(elGas, "gas");
+  holdPad(elBrake, "brake");
+
+  /* the arrow keys drive the same pads, so the buttons press down as he uses the keyboard */
+  function padKeys() {
+    if (elGas) elGas.classList.toggle("act", !!RACE.keys.up);
+    if (elBrake) elBrake.classList.toggle("act", !!RACE.keys.down);
+    if (elKnob && elStick) {
+      var kx = (RACE.keys.right ? 1 : 0) - (RACE.keys.left ? 1 : 0);
+      var maxK = elStick.getBoundingClientRect().width * 0.33;
+      elKnob.style.transform = "translate(" + (kx * maxK) + "px,0px)";
+    }
+  }
+
+  function onDown(x, y) {
+    Snd.unlock();
+    if (G.mode === "race") {
+      return;
+    }
+    if (G.mode === "home" || G.mode === "lobby") return;
+    if (G.paused) { G.paused = false; hideHint(); CG.gameplayStart(); Snd.startEngine(); return; }
+    if (G.mode === "dead") return;
+    if (G.mode === "crash") return;
+    ptr.down = true; ptr.x = x; ptr.y = y; ptr.moved = 0;
+    if (!G.armed) { G.armed = true; hideHint(); }
+    if (Math.abs(x - G.px) > G.laneW * 0.42) steerTo(x);
+  }
+  function onMove(x, y) {
+    if (G.mode === "race") return;
+    if (!ptr.down) return;
+    ptr.moved = Math.max(ptr.moved, Math.abs(x - ptr.x));
+    if (ptr.moved > 10 && G.mode === "play") steerTo(x);
+  }
+  function onUp() { ptr.down = false; if (G.mode !== "race") RACE.steer = 0; }
+
+  cv.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
+    onDown(e.clientX, e.clientY);
+  }, { passive: false });
+  cv.addEventListener("pointermove", function (e) {
+    if (!ptr.down) return;
+    e.preventDefault();
+    onMove(e.clientX, e.clientY);
+  }, { passive: false });
+  window.addEventListener("pointerup", function () { onUp(); }, { passive: true });
+  window.addEventListener("pointercancel", function () { onUp(); }, { passive: true });
+
+  /* typing in a text field must never be treated as driving input */
+  window.__isTypingTarget = function (t) {
+    if (!t) return false;
+    var tag = (t.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || t.isContentEditable === true;
+  };
+  function isTypingTarget(t) { return window.__isTypingTarget(t); }
+  window.addEventListener("keydown", function (e) {
+    if (isTypingTarget(e.target)) return;
+    var k = e.key;
+    if (k === "ArrowLeft" || k === "a" || k === "A" || k === "q" || k === "Q") {
+      e.preventDefault();
+      if (G.mode === "race") { RACE.keys.left = true; padKeys(); }
+      else if (G.mode === "play") { if (!G.armed) { G.armed = true; hideHint(); } steerLane(-1); }
+    } else if (k === "ArrowRight" || k === "d" || k === "D") {
+      e.preventDefault();
+      if (G.mode === "race") { RACE.keys.right = true; padKeys(); }
+      else if (G.mode === "play") { if (!G.armed) { G.armed = true; hideHint(); } steerLane(1); }
+    } else if (k === "ArrowUp" || k === "w" || k === "W") {
+      e.preventDefault();
+      if (G.mode === "race") { RACE.keys.up = true; padKeys(); }
+    } else if (k === "ArrowDown" || k === "s" || k === "S") {
+      e.preventDefault();
+      if (G.mode === "race") { RACE.keys.down = true; padKeys(); }
+    } else if (k === " " || k === "Enter") {
+      e.preventDefault();
+      if (G.mode === "dead") retry();
+      else if (G.paused) { G.paused = false; hideHint(); CG.gameplayStart(); }
+    }
+  }, { passive: false });
+
+  window.addEventListener("keyup", function (e) {
+    var k = e.key;
+    if (k === "ArrowLeft" || k === "a" || k === "A" || k === "q" || k === "Q") RACE.keys.left = false;
+    if (k === "ArrowRight" || k === "d" || k === "D") RACE.keys.right = false;
+    if (k === "ArrowUp" || k === "w" || k === "W") RACE.keys.up = false;
+    if (k === "ArrowDown" || k === "s" || k === "S") RACE.keys.down = false;
+    padKeys();
+  });
+  window.addEventListener("blur", function () {
+    RACE.keys.left = RACE.keys.right = RACE.keys.up = RACE.keys.down = false;
+    padKeys();
+  });
+  window.addEventListener("wheel", function (e) { e.preventDefault(); }, { passive: false });
+
+  elRetry.addEventListener("click", function (e) { e.stopPropagation(); retry(); });
+  if (elReviveAd) elReviveAd.addEventListener("click", function (e) { e.stopPropagation(); reviveAd(); });
+  if (elReviveCoins) elReviveCoins.addEventListener("click", function (e) { e.stopPropagation(); reviveWithCoins(); });
+  if (elAdCoins) elAdCoins.addEventListener("click", function (e) { e.stopPropagation(); watchCoinAd(); });
+  var elRa = $("ragain"), elRh = $("rhome");
+  if (elRa) elRa.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (elRaceRes) elRaceRes.classList.remove("show");
+    if (window.__lastRes === "dodge") { startRun("dodge"); return; }
+    startRace3D(R3.level || SAVE.rlvl || 1);
+  });
+  var elRn = $("rnext");
+  if (elRn) elRn.addEventListener("click", function (e) { e.stopPropagation(); if (elRaceRes) elRaceRes.classList.remove("show"); startRace3D(SAVE.rlvl || 1); });
+  if (elRh) elRh.addEventListener("click", function (e) { e.stopPropagation(); if (elRaceRes) elRaceRes.classList.remove("show"); showHome(); });
+  var elHomeBtn = $("homebtn");
+  if (elHomeBtn) elHomeBtn.addEventListener("click", function (e) { e.stopPropagation(); showHome(); });
+  /* the 3D race is the game: the big button starts it, the top-down dodger stays on its own tile */
+  if (elPlay) elPlay.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (window.RACE3D) startRace3D(SAVE.rlvl || 1); else startRun("dodge");
+  });
+  if (elHomeGarage) elHomeGarage.addEventListener("click", function (e) { e.stopPropagation(); buildGarage(); if (window.RACE3D && RACE3D.heroStop) RACE3D.heroStop(); if (elHome) elHome.classList.remove("show"); elGaragePanel.classList.add("show"); });
+  if (elHomeHow) elHomeHow.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (window.__wowHowOpen) window.__wowHowOpen();
+  });
+  if (elHome) elHome.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  if (elGarageBtn) elGarageBtn.addEventListener("click", function (e) { e.stopPropagation(); buildGarage(); if (window.RACE3D && RACE3D.heroStop) RACE3D.heroStop(); if (elHome) elHome.classList.remove("show"); elGaragePanel.classList.add("show"); });
+  if (elGclose) elGclose.addEventListener("click", function (e) { e.stopPropagation(); if (window.RACE3D && RACE3D.showroomStop) RACE3D.showroomStop(); elGaragePanel.classList.remove("show"); if (G.mode === "home" && elHome) { elHome.classList.add("show"); drawHomePreview(); } });
+  var gtabv = $("gtabv"), gtabc = $("gtabc"), gtabs2 = $("gtaba"), gtabu = $("gtabu");
+  if (gtabv) gtabv.addEventListener("click", function (e) { e.stopPropagation(); setGarageTab("veh"); buildLists(); drawGaragePreview(); });
+  if (gtabc) gtabc.addEventListener("click", function (e) { e.stopPropagation(); setGarageTab("char"); buildLists(); drawGaragePreview(); });
+  if (gtabs2) gtabs2.addEventListener("click", function (e) { e.stopPropagation(); setGarageTab("acc"); buildLists(); drawGaragePreview(); });
+  if (gtabu) gtabu.addEventListener("click", function (e) { e.stopPropagation(); setGarageTab("upg"); });
+  var gtabp = $("gtabp");
+  if (gtabp) gtabp.addEventListener("click", function (e) { e.stopPropagation(); setGarageTab("pal"); });
+  var gtbb = $("gtabb");
+  if (gtbb) gtbb.addEventListener("click", function (e) { e.stopPropagation(); setGarageTab("bst"); });
+  if (elGaragePanel) elGaragePanel.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  if (elRotate) elRotate.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  elRetry.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+
+  elMute.addEventListener("pointerdown", function (e) {
+    e.stopPropagation();
+    Snd.unlock();
+    var next = !Snd.isMuted();
+    Snd.setUserMuted(next);
+    elMute.innerHTML = next ? "&#128263;" : "&#128266;";
+  });
+
+  function retry() {
+    if (G.mode !== "dead") return;
+    hideHint();
+    elOver.classList.remove("show"); document.body.classList.remove("wrecked");
+    var canMidgame = G.adDue >= 3 && Ads.ready() && !G.reviveOffered;
+    if (canMidgame) {
+      G.adDue = 0;
+      setBlocked(true, "LOADING");
+      CG.requestAd("midgame", function (res) {
+        setBlocked(false);
+        if (res.status === "error") Ads.onError(res.code);
+        startRun(G.gm);
+      });
+    } else {
+      if (G.adDue >= 3) G.adDue = 0;
+      startRun(G.gm);
+    }
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      if (G.mode === "play") {
+        G.paused = true;
+        CG.gameplayStop();
+        Snd.stopEngine();
+        showHint("TAP TO RESUME", 60000);
+      }
+    }
+  });
+  window.addEventListener("blur", function () {
+    if (G.mode === "play") { G.paused = true; CG.gameplayStop(); Snd.stopEngine(); }
+  });
+  window.addEventListener("resize", function () { resize(); checkOrient(); if (G.mode === "home") drawHomePreview(); });
+  window.addEventListener("orientationchange", function () { setTimeout(function () { resize(); checkOrient(); drawHomePreview(); }, 120); });
+  window.addEventListener("orientationchange", function () { setTimeout(resize, 120); });
+
+  document.addEventListener("touchend", function () {
+    Snd.unlock();
+  }, { passive: true });
+
+  

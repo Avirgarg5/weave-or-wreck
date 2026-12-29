@@ -1,0 +1,21 @@
+/* ------------------------------------------------------------------ store */
+  var store = (function () {
+    var cloud = null;
+    return {
+      /* the cloud data module is the primary store on CrazyGames, but localStorage is always written as
+         the fallback, so a data module that silently drops writes can never lose a player's progress */
+      get: function (k, d) {
+        var v = null;
+        try { if (cloud) v = cloud.getItem(k); } catch (e) { v = null; }
+        if (v == null) { try { v = window.localStorage.getItem(k); } catch (e) {} }
+        return v == null ? d : v;
+      },
+      set: function (k, v) {
+        try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+        try { if (cloud) cloud.setItem(k, String(v)); } catch (e) {}
+      },
+      attach: function (m) { if (m) cloud = m; }
+    };
+  })();
+
+  

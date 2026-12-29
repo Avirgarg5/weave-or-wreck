@@ -1,0 +1,141 @@
+/* ---------- car profiles & ultra-photorealistic procedural geometry ---------- */
+  var BODIES = {
+    hatch: {
+      len: 4.1, wid: 1.95, wr: 0.37, track: 1.96, wb: 2.62, roofY: 0.96, roofK: 0.80, endK: 0.94,
+      wingW: 1.76, wingD: 0.34, wingY: 1.24, spoilerStyle: "hatch",
+      profile: [[-2.05,0.28],[-2.05,0.56],[-1.84,0.68],[-0.82,0.82],[-0.30,1.18],[0.62,1.22],[1.40,1.02],[1.96,0.92],[2.05,0.42],[2.05,0.28]]
+    },
+    coupe: {
+      len: 4.55, wid: 2.06, wr: 0.37, track: 2.14, wb: 2.78, roofY: 0.82, roofK: 0.80, endK: 0.94,
+      wingW: 1.98, wingD: 0.44, wingY: 1.04, spoilerStyle: "gt",
+      profile: [[-2.28,0.26],[-2.28,0.50],[-2.10,0.62],[-1.60,0.68],[-0.95,0.74],[-0.52,0.96],[-0.08,1.02],[0.70,1.00],[1.32,0.92],[1.86,0.82],[2.20,0.62],[2.28,0.34],[2.28,0.26]]
+    },
+    boss: {
+      len: 4.6, wid: 2.04, wr: 0.36, track: 2.06, wb: 2.72, roofY: 0.86, roofK: 0.78, endK: 0.92,
+      wingW: 2.08, wingD: 0.50, wingY: 1.08, tailH: 0.16, rim: 0xff3fb0, spoilerStyle: "gt",
+      profile: [[-2.30,0.24],[-2.30,0.50],[-2.02,0.60],[-0.95,0.74],[-0.35,1.04],[0.55,1.08],[1.50,0.94],[2.18,0.86],[2.30,0.36],[2.30,0.24]]
+    },
+    supercar: {
+      len: 4.6, wid: 2.06, wr: 0.35, track: 2.08, wb: 2.72, roofY: 0.78, roofK: 0.76, endK: 0.90,
+      wingW: 2.04, wingD: 0.52, wingY: 1.02, tailH: 0.16, spoilerStyle: "gt",
+      profile: [[-2.30,0.22],[-2.30,0.44],[-2.02,0.52],[-0.95,0.66],[-0.35,0.96],[0.55,1.00],[1.50,0.86],[2.18,0.80],[2.30,0.32],[2.30,0.22]]
+    },
+    van: {
+      len: 5.2, wid: 2.10, wr: 0.42, track: 2.04, wb: 3.20, roofY: 1.40, roofK: 0.95, endK: 0.97,
+      wingW: 0.01, wingD: 0.01, wingY: 0.0, rearGlass: false, spoilerStyle: "none",
+      profile: [[-2.60,0.32],[-2.60,1.38],[-2.34,1.56],[1.78,1.58],[2.32,1.20],[2.52,0.60],[2.60,0.38],[2.60,0.32]]
+    },
+    muscle: {
+      len: 4.90, wid: 2.16, wr: 0.38, track: 2.20, wb: 2.90, roofY: 0.84, roofK: 0.80, endK: 0.94,
+      wingW: 2.04, wingD: 0.40, wingY: 1.04, spoilerStyle: "lip",
+      profile: [[-2.45,0.26],[-2.45,0.50],[-2.20,0.62],[-1.60,0.70],[-0.90,0.76],[-0.40,0.98],[0.20,1.02],[0.90,0.99],[1.70,0.92],[2.25,0.80],[2.45,0.50],[2.45,0.26]]
+    },
+    sedan: {
+      len: 4.70, wid: 2.02, wr: 0.36, track: 2.06, wb: 2.80, roofY: 0.92, roofK: 0.82, endK: 0.94,
+      wingW: 1.82, wingD: 0.28, wingY: 1.00, spoilerStyle: "lip",
+      profile: [[-2.35,0.26],[-2.35,0.52],[-2.10,0.64],[-1.50,0.72],[-0.80,0.78],[-0.20,1.02],[0.60,1.04],[1.40,0.98],[2.10,0.86],[2.35,0.54],[2.35,0.26]]
+    }
+  };
+
+  function smoothProfile(pts, per) {
+    var out = [], n = pts.length, i, j;
+    per = per || 5;
+    for (i = 0; i < n; i++) {
+      var p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      for (j = 0; j < per; j++) {
+        var t = j / per, t2 = t * t, t3 = t2 * t;
+        var x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t +
+                (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+                (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+        var y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t +
+                (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+                (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+        out.push([x, y]);
+      }
+    }
+    return out;
+  }
+
+  function bodyGeo(b) {
+    var NU = 88, NV = 60, i, j;
+    var prof = smoothProfile(b.profile, 6);
+    var zMin = 1e9, zMax = -1e9;
+    for (i = 0; i < prof.length; i++) {
+      zMin = Math.min(zMin, prof[i][0]); zMax = Math.max(zMax, prof[i][0]);
+    }
+    var NB = 220, top = [], bot = [], q, a0, a1, zc, hi, lo, tt, yy;
+    for (i = 0; i <= NB; i++) {
+      zc = zMin + (zMax - zMin) * (i / NB);
+      hi = -1e9; lo = 1e9;
+      for (q = 0; q < prof.length; q++) {
+        a0 = prof[q]; a1 = prof[(q + 1) % prof.length];
+        if ((a0[0] <= zc && a1[0] >= zc) || (a1[0] <= zc && a0[0] >= zc)) {
+          tt = (Math.abs(a1[0] - a0[0]) < 1e-9) ? 0 : (zc - a0[0]) / (a1[0] - a0[0]);
+          yy = a0[1] + (a1[1] - a0[1]) * tt;
+          if (yy > hi) hi = yy;
+          if (yy < lo) lo = yy;
+        }
+      }
+      if (hi < lo) { hi = 0.45; lo = 0.30; }
+      top.push(hi); bot.push(lo);
+    }
+    function lineAt(arr, u) {
+      var f = u * NB, i0 = Math.floor(f), i1 = Math.min(NB, i0 + 1), fr = f - i0;
+      return arr[i0] + (arr[i1] - arr[i0]) * fr;
+    }
+    var pos = [], uv = [], idxA = [], halfW = b.wid / 2;
+    var e = 3.2, isVan = b.spoilerStyle === "none";
+    var fAx = -b.wb / 2, rAx = b.wb / 2;
+    for (i = 0; i <= NU; i++) {
+      var u = i / NU, z = zMin + (zMax - zMin) * u;
+      var yT = lineAt(top, u), yB = lineAt(bot, u);
+      var endN = Math.abs(u * 2 - 1);
+      var wu = halfW * (1 - (isVan ? 0.08 : 0.16) * Math.pow(endN, 2.7));
+      if (!isVan) {
+        var fFlare = Math.exp(-Math.pow((z - fAx) / 0.56, 2));
+        var rFlare = Math.exp(-Math.pow((z - rAx) / 0.62, 2));
+        var waist = Math.exp(-Math.pow(z / 0.65, 2));
+        wu *= (1 + 0.045 * fFlare + 0.065 * rFlare - 0.025 * waist);
+      }
+      for (j = 0; j <= NV; j++) {
+        var v = j / NV, th = v * Math.PI * 2;
+        var cs = Math.cos(th), sn = Math.sin(th);
+        var px = Math.sign(cs) * Math.pow(Math.abs(cs), 2 / e);
+        var py = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / e);
+        var x = wu * px;
+        var y = 0.5 * (yT + yB) + 0.5 * (yT - yB) * py;
+        var hN = (y - yB) / Math.max(0.001, yT - yB);
+        var tumble = isVan ? 0.12 : 0.40;
+        x *= (1 - tumble * Math.pow(Math.max(0, hN - 0.48) / 0.52, 1.25));
+        if (!isVan && hN > 0.42 && hN < 0.62) {
+          x *= (1 + 0.025 * Math.sin(((hN - 0.42) / 0.20) * Math.PI));
+        }
+        if (!isVan && u < 0.34 && hN > 0.84 && Math.abs(px) < 0.48) {
+          y += 0.028 * (1 - Math.abs(px) / 0.48) * Math.sin((u / 0.34) * Math.PI);
+        }
+        pos.push(x, y, z); uv.push(v, u);
+      }
+    }
+    for (i = 0; i < NU; i++) for (j = 0; j < NV; j++) {
+      var a = i * (NV + 1) + j, b2 = a + NV + 1;
+      idxA.push(a, a + 1, b2, b2, a + 1, b2 + 1);
+    }
+    var capA = pos.length / 3;
+    pos.push(0, 0.5 * (lineAt(top, 0) + lineAt(bot, 0)), zMin);
+    var capB = pos.length / 3;
+    pos.push(0, 0.5 * (lineAt(top, 1) + lineAt(bot, 1)), zMax);
+    for (j = 0; j < NV; j++) {
+      idxA.push(capA, j + 1, j);
+      var baseB = NU * (NV + 1);
+      idxA.push(capB, baseB + j, baseB + j + 1);
+    }
+    var geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    uv.push(0.5, 0); uv.push(0.5, 1);
+    geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idxA);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  

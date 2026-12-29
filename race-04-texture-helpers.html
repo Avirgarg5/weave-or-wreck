@@ -1,0 +1,76 @@
+/* ---------- procedural + photoscan texture helpers ---------- */
+function gfxLoadTex(url, repeatX, repeatY, srgb) {
+  var t = new T.TextureLoader().load(url);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.repeat.set(repeatX || 1, repeatY || 1);
+  t.anisotropy = 4;
+  if (srgb) t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+function gfxCanvasTex(w, h, draw, srgb) {
+  var c = document.createElement("canvas"); c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  var t = new T.CanvasTexture(c);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  if (srgb) t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+/* 2 flake normal map: fine random facets, the "metallic flake" of a clearcoat */
+function gfxFlakeTex() {
+  if (GFX.tex.flake) return GFX.tex.flake;
+  var n = 128;
+  var t = gfxCanvasTex(n, n, function (g) {
+    g.fillStyle = "#8080ff"; g.fillRect(0, 0, n, n);
+    var r = rng(4242);
+    for (var i = 0; i < 9000; i++) {
+      var x = r() * n, y = r() * n, a = r() * Math.PI * 2, k = 0.25 + r() * 0.6;
+      var dx = Math.cos(a) * 60 * k, dy = Math.sin(a) * 60 * k;
+      var rr = Math.round(128 + dx), gg = Math.round(128 + dy);
+      g.fillStyle = "rgb(" + rr + "," + gg + ",255)";
+      g.fillRect(x, y, 1.4, 1.4);
+    }
+  });
+  t.repeat.set(26, 26);
+  GFX.tex.flake = t;
+  return t;
+}
+/* soft round puff for the smoke sprites */
+function gfxPuffTex() {
+  if (GFX.tex.puff) return GFX.tex.puff;
+  var t = gfxCanvasTex(128, 128, function (g, w, h) {
+    var rad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+    rad.addColorStop(0, "rgba(255,255,255,0.85)");
+    rad.addColorStop(0.45, "rgba(240,240,246,0.34)");
+    rad.addColorStop(1, "rgba(230,235,245,0)");
+    g.fillStyle = rad; g.fillRect(0, 0, w, h);
+    var r = rng(77);
+    for (var i = 0; i < 90; i++) {
+      var x = 20 + r() * 88, y = 20 + r() * 88, rr = 6 + r() * 18;
+      var g2 = g.createRadialGradient(x, y, 1, x, y, rr);
+      g2.addColorStop(0, "rgba(255,255,255,0.10)"); g2.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = g2; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+  }, true);
+  GFX.tex.puff = t;
+  return t;
+}
+/* a leaf card: a cluster of small leaf shapes with an alpha cut-out */
+function gfxLeafTex() {
+  if (GFX.tex.leaf) return GFX.tex.leaf;
+  var t = gfxCanvasTex(128, 128, function (g) {
+    g.clearRect(0, 0, 128, 128);
+    var r = rng(9182);
+    for (var i = 0; i < 26; i++) {
+      var x = 12 + r() * 104, y = 14 + r() * 100, s = 9 + r() * 12, a = r() * Math.PI;
+      g.save(); g.translate(x, y); g.rotate(a);
+      var grad = g.createLinearGradient(0, -s, 0, s);
+      grad.addColorStop(0, "#8fd06a"); grad.addColorStop(1, "#2f6b32");
+      g.fillStyle = grad;
+      g.beginPath(); g.ellipse(0, 0, s * 0.42, s, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+  }, true);
+  GFX.tex.leaf = t;
+  return t;
+}
+

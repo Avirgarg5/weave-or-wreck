@@ -1,0 +1,22 @@
+/* ---------- 6. back-lit leaf material ---------- */
+function gfxLeafMat() {
+  if (GFX.tex.leafMat) return GFX.tex.leafMat;
+  var m = new T.MeshStandardMaterial({
+    map: gfxLeafTex(), transparent: false, alphaTest: 0.42, side: T.DoubleSide,
+    roughness: 0.86, metalness: 0.0, color: 0xffffff
+  });
+  m.onBeforeCompile = function (sh) {
+    sh.uniforms.uSunDir = { value: new T.Vector3(0.3, 0.85, 0.2) };
+    GFX.leafU = sh.uniforms.uSunDir;
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uSunDir;")
+      .replace("#include <output_fragment>",
+        "float _bl = max(dot(normalize(-vNormal), normalize(uSunDir)), 0.0);\n" +
+        "vec3 _trans = vec3(0.55,0.85,0.35) * pow(_bl, 2.2) * 0.85;\n" +
+        "outgoingLight += _trans * diffuseColor.rgb;\n" +
+        "#include <output_fragment>");
+  };
+  GFX.tex.leafMat = m;
+  return m;
+}
+

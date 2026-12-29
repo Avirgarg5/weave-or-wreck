@@ -1,0 +1,85 @@
+/* ----------------------------------------------------------------- resize */
+  var bgGrad = null, vignette = null, lightSprite = null, glowSprite = null;
+  var PERF = { low: false, frames: 0, t0: 0, auto: true };
+  function detectLowEnd() {
+    var mem = navigator.deviceMemory || 4;
+    var cores = navigator.hardwareConcurrency || 4;
+    if (mem <= 3 || cores <= 4) return true;
+    /* software rendering (no GPU, a blocked driver, a locked-down school laptop):
+       the scene cannot hold 60 fps there, so start light instead of waiting to fail */
+    try {
+      var c = document.createElement("canvas");
+      var gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+      if (!gl) return true;
+      var ext = gl.getExtension("WEBGL_debug_renderer_info");
+      var name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "";
+      var soft = /swiftshader|software|basic render|llvmpipe/i.test(name) ||
+                 gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096;
+      /* hand the probe's context straight back: browsers cap live WebGL contexts, and
+         the 3D scene needs its own */
+      var lose = gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+      if (soft) return true;
+    } catch (e) { return true; }
+    return false;
+  }
+
+  function makeRadial(size, inner, outer) {
+    var c = document.createElement("canvas");
+    c.width = c.height = size;
+    var g = c.getContext("2d");
+    var rg = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    rg.addColorStop(0, inner);
+    rg.addColorStop(1, outer);
+    g.fillStyle = rg;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  function resize() {
+    G.dpr = Math.min(window.devicePixelRatio || 1, PERF.low ? 1.25 : 2);
+    G.W = cv.clientWidth || window.innerWidth;
+    G.H = cv.clientHeight || window.innerHeight;
+    cv.width = Math.max(1, Math.round(G.W * G.dpr));
+    cv.height = Math.max(1, Math.round(G.H * G.dpr));
+    ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+    G.roadW = Math.min(G.W * 0.70, G.H * 0.95, 560);
+    G.roadX = (G.W - G.roadW) / 2;
+    G.laneW = G.roadW / 3;
+    G.pw = G.laneW * vehicle().wf;
+    G.ph = G.pw * (vehicle().type === "bike" ? 1.55 : 1.95);
+    G.py = G.H - Math.min(G.H * 0.16, 175);
+    G.ptx = clamp(G.ptx || laneCenter(1), G.roadX + G.pw / 2, G.roadX + G.roadW - G.pw / 2);
+    G.px = clamp(G.px || G.ptx, G.roadX + G.pw / 2, G.roadX + G.roadW - G.pw / 2);
+
+    bgGrad = ctx.createLinearGradient(0, 0, 0, G.H);
+    var TH0 = themeById(SAVE.theme);
+    bgGrad.addColorStop(0, TH0.bg1);
+    bgGrad.addColorStop(0.55, TH0.bg2);
+    bgGrad.addColorStop(1, shade(TH0.bg1, 0.7));
+
+    vignette = ctx.createRadialGradient(G.W / 2, G.H * 0.52, G.H * 0.22, G.W / 2, G.H * 0.52, G.H * 0.85);
+    vignette.addColorStop(0, "rgba(0,0,0,0)");
+    vignette.addColorStop(1, "rgba(0,0,0,0.62)");
+
+    for (var i = 0; i < G.cars.length; i++) G.cars[i].x = laneCenter(G.cars[i].lane);
+    for (var k = 0; k < G.cans.length; k++) G.cans[k].x = laneCenter(G.cans[k].lane || 1);
+    if (G.cans.length) G.cans.forEach(function (c, idx) { if (c.lane != null) c.x = laneCenter(c.lane); });
+
+    checkOrientation();
+    document.body.classList.toggle("portrait", window.innerWidth <= window.innerHeight);
+
+    lightSprite = makeRadial(256, "rgba(120,175,255,0.20)", "rgba(120,175,255,0)");
+    glowSprite = makeRadial(128, "rgba(255,255,255,0.85)", "rgba(255,255,255,0)");
+  }
+
+  function checkOrientation() {
+    /* orientation-adaptive: no rotate gate, the layout follows the screen */
+    if (elRotate) elRotate.classList.remove("show");
+    if (G.rotPaused) {
+      G.rotPaused = false;
+      if (G.mode === "play") { CG.gameplayStart(); Snd.startEngine(); }
+    }
+  }
+
+  

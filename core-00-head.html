@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* frame-rate correct easing: the same fraction per second at any fps. k is the per-frame
+   factor the old code used at 60 fps, dt is the frame delta in seconds. */
+window.frq = function (k, dt) { var d = Math.max(0, Math.min(0.25, dt || 0)); return Math.pow(k, d * 60); };
+window.frl = function (k, dt) { var d = Math.max(0, Math.min(0.25, dt || 0)); return 1 - Math.pow(1 - k, d * 60); };</script>
+<meta charset="utf-8" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+<script>try{ if(/skipname/.test(location.search)){ localStorage.setItem("wowName_asked","1"); localStorage.setItem("wowCtl","1"); } }catch(e){}</script>

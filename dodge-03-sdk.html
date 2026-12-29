@@ -1,0 +1,93 @@
+/* -------------------------------------------------------------------- sdk */
+  var CG = (function () {
+    var sdk = null, env = "disabled", ready = false, pending = [];
+    var settings = { muteAudio: false };
+
+    function safe(fn) {
+      try { return fn(); } catch (e) { return null; }
+    }
+    function run(fn) {
+      if (ready) safe(fn);
+      else pending.push(fn);
+    }
+    function flush() {
+      var q = pending; pending = [];
+      q.forEach(function (f) { safe(f); });
+    }
+
+    function boot() {
+      if (!window.CrazyGames || !window.CrazyGames.SDK) return false;
+      sdk = window.CrazyGames.SDK;
+      Promise.resolve()
+        .then(function () { return sdk.init(); })
+        .then(function () {
+          ready = true;
+          var e = null;
+          try { e = sdk.getEnvironment(); } catch (x) {}
+          if (e && typeof e.then === "function") return e;
+          return e || "crazygames";
+        })
+        .then(function (e) {
+          env = (typeof e === "string" && e) ? e : "crazygames";
+          try { if (sdk.game && sdk.game.settings) settings = sdk.game.settings; } catch (x) {}
+          if (settings && settings.muteAudio) Snd.setSdkMute(true);
+          try {
+            if (sdk.game && sdk.game.addSettingsChangeListener) {
+              sdk.game.addSettingsChangeListener(function (s) {
+                settings = s || settings;
+                Snd.setSdkMute(!!(settings && settings.muteAudio));
+              });
+            }
+          } catch (x) {}
+          try { if (sdk.data && env === "crazygames") store.attach(sdk.data); } catch (x) {}
+          flush();
+          if (window.__twOnSdk) window.__twOnSdk();
+        })
+        .catch(function () { env = "disabled"; });
+      return true;
+    }
+
+    return {
+      boot: boot,
+      env: function () { return env; },
+      onCrazyGames: function () { return env === "crazygames"; },
+      loadingStart: function () { run(function () { sdk.game.loadingStart(); }); },
+      loadingStop: function () { run(function () { sdk.game.loadingStop(); }); },
+      gameplayStart: function () { run(function () { sdk.game.gameplayStart(); }); },
+      gameplayStop: function () { run(function () { sdk.game.gameplayStop(); }); },
+      happytime: function () { run(function () { sdk.game.happytime(); }); },
+      requestAd: function (type, done) {
+        var called = false;
+        var finish = function (res) {
+          if (called) return;
+          called = true;
+          done(res || { status: "error", code: "other" });
+        };
+        if (!ready || env !== "crazygames") { finish({ status: "error", code: "disabled" }); return; }
+        var t = setTimeout(function () { finish({ status: "timeout", code: "timeout" }); }, 12000);
+        var started = false;
+        safe(function () {
+          sdk.ad.requestAd(type, {
+            adStarted: function () {
+              started = true;
+              Snd.setSdkMute(true);
+              clearTimeout(t);
+              t = setTimeout(function () { finish({ status: "timeout", code: "timeout" }); }, 180000);
+            },
+            adFinished: function () {
+              clearTimeout(t);
+              Snd.setSdkMute(!!(settings && settings.muteAudio));
+              finish({ status: "finished" });
+            },
+            adError: function (err) {
+              clearTimeout(t);
+              Snd.setSdkMute(!!(settings && settings.muteAudio));
+              finish({ status: "error", code: (err && err.code) || "other" });
+            }
+          });
+        });
+      }
+    };
+  })();
+
+  

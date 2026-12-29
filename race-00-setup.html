@@ -1,0 +1,100 @@
+<script>
+/* ===== RACE3D: hyper-realistic procedural 3D racing & automotive laboratory. Everything bundled, offline-ready. ===== */
+(function () {
+  var T = window.THREE;
+  var R = {
+    on: false, renderer: null, scene: null, cam: null, clock: null, raf: 0,
+    cy: 3.5, cz: 7.4, cl: 1.1, cfz: -10, port: false, tier: 2, tierSet: false, sunWanted: true
+  };
+  var S = {
+    stage: 1, len: 1400, dist: 0, speed: 0, off: 0, t: 0, done: false, rank: 1,
+    maxSpeed: 52, accel: 14, boostT: 0, nitroT: 0, shieldT: 0, hitT: 0, shake: 0,
+    nearMissT: 0, nearMissStreak: 0, draft: 0,
+    cars: [], hazards: [], pads: [], picks: [], coinData: [], coinMesh: null, coins: 0,
+    me: null, onHud: null, onFinish: null, keys: {}, touchSteer: 0, touchGas: false
+  };
+  var HALF = 8.6, LANES = 4;
+  var HORIZON = 0x5c3420;
+
+  /* Three distinct times of day on the highway: golden hour, magenta dusk, midnight run. */
+  var STAGE_LOOK = [
+    {
+      name: "SUNSET MILE", tagline: "Dusk on the coast road", bg: 0x8c4238,
+      fog: 0x734128, fogNear: 38, fogFar: 280,
+      sky: [[0, "#ffd89b"], [0.28, "#f08c4e"], [0.56, "#8c4238"], [1, "#1c0e18"]],
+      cloudA: "rgba(255,214,158,0.34)", cloudB: "rgba(110,48,48,0.28)", stars: 0,
+      sunCol: 0xffb878, sunInt: 2.85, hemiSky: 0xffd7a8, hemiGnd: 0x2c1a10, hemiInt: 0.42,
+      rimCol: 0xffc896, rimInt: 0.95,
+      ground: 0x4f3322, road: 0x1b191c, dash: 0xfff2d6,
+      left: 0xffd9a0, right: 0xff8a5c, haloL: "rgba(255,205,145,0.48)", haloR: "rgba(255,140,100,0.42)",
+      lampGlow: 0xffe8bf, lampPool: "255,215,155", lampOp: 0.24, headOp: 0.14
+    },
+    {
+      name: "FROSTLINE", tagline: "Ice where the sun gave up", bg: 0xa9bccb,
+      fog: 0xb9c7d2, fogNear: 40, fogFar: 300,
+      sky: [[0, "#dfe9f0"], [0.35, "#b9c9d6"], [0.7, "#8fa3b4"], [1, "#5d6f7e"]],
+      cloudA: "rgba(255,255,255,0.42)", cloudB: "rgba(150,170,190,0.30)", stars: 0,
+      sunCol: 0xdfeaff, sunInt: 2.1, hemiSky: 0xdce9f5, hemiGnd: 0x44525e, hemiInt: 0.55,
+      rimCol: 0xbfe0ff, rimInt: 0.85,
+      ground: 0x8d99a3, road: 0x2a2f36, dash: 0xffffff,
+      left: 0xdff0ff, right: 0xbfd8ea, haloL: "rgba(230,245,255,0.50)", haloR: "rgba(190,220,240,0.45)",
+      lampGlow: 0xfff4d8, lampPool: "255,240,210", lampOp: 0.2, headOp: 0.12
+    },
+    {
+      name: "ASHFALL", tagline: "Grey air, grey road", bg: 0x6f6459,
+      fog: 0x6b5f52, fogNear: 30, fogFar: 240,
+      sky: [[0, "#9c8f80"], [0.4, "#6f6459"], [0.75, "#4a423a"], [1, "#241f1b"]],
+      cloudA: "rgba(200,180,160,0.28)", cloudB: "rgba(60,52,44,0.40)", stars: 0,
+      sunCol: 0xd8b58a, sunInt: 1.9, hemiSky: 0xb8a189, hemiGnd: 0x2a241e, hemiInt: 0.5,
+      rimCol: 0xc9a37c, rimInt: 0.8,
+      ground: 0x5a4f43, road: 0x232020, dash: 0xe8dcc4,
+      left: 0xffd9a8, right: 0xd8a06a, haloL: "rgba(220,190,150,0.40)", haloR: "rgba(200,150,110,0.38)",
+      lampGlow: 0xffe0b0, lampPool: "255,205,150", lampOp: 0.3, headOp: 0.22
+    },
+    {
+      name: "RED DUST", tagline: "War zone, wide open", bg: 0x8f4a3c,
+      fog: 0x8a4a3a, fogNear: 28, fogFar: 230,
+      sky: [[0, "#c98a6a"], [0.35, "#8f4a3c"], [0.72, "#5a2a26"], [1, "#2a1210"]],
+      cloudA: "rgba(240,190,160,0.30)", cloudB: "rgba(90,40,30,0.42)", stars: 0,
+      sunCol: 0xffb27a, sunInt: 2.2, hemiSky: 0xd8a088, hemiGnd: 0x3a1e18, hemiInt: 0.5,
+      rimCol: 0xff9c6a, rimInt: 0.9,
+      ground: 0x6b4438, road: 0x241c1a, dash: 0xffe2c4,
+      left: 0xffb98a, right: 0xff7a52, haloL: "rgba(255,190,150,0.45)", haloR: "rgba(255,120,90,0.40)",
+      lampGlow: 0xffd8a8, lampPool: "255,200,150", lampOp: 0.28, headOp: 0.2
+    },
+    {
+      name: "VOLCANO RUN", tagline: "Purple sky, orange ground", bg: 0x6a2a44,
+      fog: 0x5a2a4a, fogNear: 30, fogFar: 250,
+      sky: [[0, "#ff9a4a"], [0.3, "#c2506a"], [0.62, "#5c2a52"], [1, "#180a16"]],
+      cloudA: "rgba(255,170,120,0.32)", cloudB: "rgba(70,20,50,0.45)", stars: 60,
+      sunCol: 0xffb070, sunInt: 2.4, hemiSky: 0xd07aa0, hemiGnd: 0x24101c, hemiInt: 0.48,
+      rimCol: 0xff9a5c, rimInt: 1.0,
+      ground: 0x3a2230, road: 0x1d1520, dash: 0xffe0c0,
+      left: 0xffc27a, right: 0xff6a8a, haloL: "rgba(255,190,130,0.48)", haloR: "rgba(255,110,140,0.42)",
+      lampGlow: 0xffd0a0, lampPool: "255,190,140", lampOp: 0.32, headOp: 0.26
+    }
+  ];
+
+  function look() { return STAGE_LOOK[Math.min(4, (S.stage || 1) - 1)]; }
+  window.STAGE_NAMES = STAGE_LOOK.map(function (e) { return { name: e.name, tagline: e.tagline }; });
+  function laneX(i) { return -HALF + (2 * HALF / LANES) * (i + 0.5); }
+  function rng(seed) { return function () { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }; }
+
+  var CV1 = 6.0, CL1 = 260, CV2 = 2.4, CL2 = 96;
+  function curveX(ahead) {
+    if (!(ahead > 0)) return 0;
+    var a = Math.min(ahead, 430);
+    return CV1 * (1 - Math.cos(a / CL1)) + CV2 * (1 - Math.cos(a / CL2));
+  }
+  function curveYaw(ahead) {
+    if (!(ahead > 0)) return 0;
+    var a = Math.min(ahead, 430);
+    return Math.atan(CV1 / CL1 * Math.sin(a / CL1) + CV2 / CL2 * Math.sin(a / CL2));
+  }
+
+  function markShared(tex) {
+    if (tex) { tex.userData = tex.userData || {}; tex.userData.shared = true; }
+    return tex;
+  }
+
+  

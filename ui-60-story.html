@@ -1,0 +1,246 @@
+
+
+<div id="wowstory" aria-hidden="true">
+  <div class="wsbox">
+    <button class="wsskip" id="wsskip" type="button">SKIP</button>
+    <div class="wseyes"><i></i><i></i></div>
+    <div class="wsline" id="wsline">You drive a truck full of things people need.</div>
+    <div class="wstap" id="wstap">TAP TO CONTINUE</div>
+  </div>
+</div>
+<div id="wowbanner"><span class="sbn"></span><span class="sbt"></span><span class="wsbeat"></span></div>
+<script>
+/* stage name card: fades in over 250 ms, holds 1800 ms, fades out over 500 ms, never pauses the car */
+/* one story beat per stage, first time that stage is reached. Same spine as the intro:
+   a courier hauling what nobody else will move, and every mile someone wants it. */
+window.STORY_BEATS = [
+  ['You drive a truck full of things people need.',
+   'Every mile, someone tries to take it.',
+   'Weave through them. Do not let it wreck.'],
+  ['The coast is behind you. The cold is not.',
+   'Ice takes the wheels before it takes the nerve.',
+   'Keep the load. Keep moving.'],
+  ['Grey air, and nobody can see what you carry. That is the point.',
+   'Most of them are not trying to stop you. They are just driving.',
+   'Stay off their bumpers.'],
+  ['This is where they stopped pretending.',
+   'Wide open ground, and nothing to hide behind.',
+   'Whatever is in the back is worth more than the truck now.'],
+  ['The coast, the ice, the ash, the dust. All of it was to get here.',
+   'The last road climbs, and VOLT is waiting at the top of it.',
+   'Deliver it, and the road remembers who kept going.']
+];
+window.showStageBanner = function (n) {
+  var b = document.getElementById('wowbanner');
+  var L = (window.STAGE_NAMES || [])[n - 1];
+  if (!b || !L) return;
+  b.querySelector('.sbn').textContent = (L.name || '').toUpperCase();
+  b.querySelector('.sbt').textContent = L.tagline || '';
+  var beat = b.querySelector('.wsbeat');
+  var lines = (window.STORY_BEATS || [])[n - 1];   /* stage 1's beat is the intro's lines */
+  var key = 'tw_beat_' + n, seen = false;
+  try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
+  if (beat) {
+    if (lines && lines.length && !seen) {
+      beat.textContent = lines.join(' ');
+      try { localStorage.setItem(key, '1'); } catch (e) {}
+      b.classList.add('long');
+    } else {
+      beat.textContent = '';
+      b.classList.remove('long');
+    }
+  }
+  b.classList.remove('show');
+  void b.offsetWidth;
+  b.classList.add('show');
+};
+/* four-beat intro, first launch only. One tap skips, four seconds advances, Space advances. */
+(function () {
+  var KEY = 'tw_story_v1';
+  var beats = [
+    'You drive a truck full of things people need.',
+    'Every mile, someone tries to take it.',
+    'Weave through them. Do not let it wreck.',
+    'The road remembers who kept going.'
+  ];
+  var el = document.getElementById('wowstory');
+  if (!el) return;
+  var seen = false;
+  try { seen = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (seen) return;
+  var i = 0, timer = null, closed = false;
+  var line = document.getElementById('wsline');
+  function paint() {
+    line.textContent = beats[i];
+    el.classList.toggle('eyes', i === beats.length - 1);
+    document.getElementById('wstap').textContent = (i === beats.length - 1) ? 'TAP TO PLAY' : 'TAP TO CONTINUE';
+  }
+  function close() {
+    if (closed) return; closed = true;
+    clearTimeout(timer);
+    el.classList.add('gone');
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}
+    /* read to the end: the stage 1 card beat has been seen. Skipped early: it has not, so the card
+       still carries the setup the first time stage 1 is reached. */
+    try { if (i >= beats.length - 1) localStorage.setItem('tw_beat_1', '1'); } catch (e) {}
+    setTimeout(function () { el.classList.remove('on'); el.style.display = 'none'; }, 380);
+  }
+  var lastTap = 0;
+  function next() {
+    if (closed) return;
+    var now = Date.now(); if (now - lastTap < 220) return; lastTap = now;
+    if (i >= beats.length - 1) { close(); return; }
+    i++; paint(); arm();
+  }
+  function arm() { clearTimeout(timer); timer = setTimeout(next, 4000); }
+  el.classList.add('on');
+  paint(); arm();
+  el.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'wsskip') { close(); return; }
+    next();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (closed) return;
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      if (e.key === 'Escape') close(); else next();
+    }
+  });
+})();
+</script>
+<div id="fpsbox" style="position:fixed;left:8px;top:8px;z-index:2147483647;display:none;font:600 11px/1.35 ui-monospace,monospace;color:#eaf6ff;background:rgba(0,0,0,.66);padding:5px 7px;border-radius:7px;pointer-events:none;white-space:pre"></div>
+<script>
+/* frame-time readout, for us and for anyone who needs the number off a real phone.
+   Turn it on with ?fps=1 on the URL, or tap the build tag in the home footer five times fast.
+   Shows current fps, the 20 s median fps and the worst stall in the last 20 s. */
+(function () {
+  var box = document.getElementById('fpsbox');
+  if (!box) return;
+  var on = /[?&]fps=1/.test(location.search);
+  var taps = 0, tapT = 0;
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    while (t && t !== document.body) {
+      if (/v2\.[0-9]/.test((t.textContent || '').slice(0, 12))) {
+        var now = Date.now();
+        taps = (now - tapT < 900) ? taps + 1 : 1; tapT = now;
+        if (taps >= 5) { on = !on; taps = 0; box.style.display = on ? 'block' : 'none'; }
+        return;
+      }
+      t = t.parentNode;
+    }
+  }, true);
+  var win = [];            /* [t, dt] over the last 20 s */
+  var last = 0, started = false;
+  function tick(now) {
+    if (started && last) {
+      var dt = now - last;
+      if (dt > 0) win.push([now, dt]);
+    }
+    last = now; started = true;
+    var cut = now - 20000;
+    while (win.length && win[0][0] < cut) win.shift();
+    if (on && win.length > 20) {
+      var d = win.map(function (r) { return r[1]; }).sort(function (a, b) { return a - b; });
+      var med = d[d.length >> 1], worst = d[d.length - 1];
+      box.textContent = 'fps ' + (1000 / med).toFixed(1) +
+        '  med ' + (1000 / med).toFixed(1) +
+        '  p95 ' + (1000 / d[Math.floor(d.length * 0.95)]).toFixed(1) +
+        '  worst ' + worst.toFixed(0) + 'ms  n' + d.length;
+      window.__fpsBox = { fps: +(1000 / med).toFixed(1), med_dt: +med.toFixed(1),
+                       p95_dt: +d[Math.floor(d.length * 0.95)].toFixed(1), worst_ms: +worst.toFixed(1), n: d.length };
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  if (on) box.style.display = 'block';
+})();
+</script>
+
+<script>
+/* Promo reel: a card that opens the video. Nothing loads until it is tapped - the element is created on
+   click, so the reel costs nothing on first paint, and it never plays on its own. Hidden in the packaged
+   app, where the file is not in the bundle. */
+(function () {
+  var b = document.getElementById("wowreel");
+  if (!b) return;
+  if (location.protocol === "file:") return;          /* packaged build: no reel file next to the page */
+  b.style.display = "";
+  b.addEventListener("click", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (document.getElementById("wowreelbox")) return;
+    var box = document.createElement("div");
+    box.id = "wowreelbox";
+    box.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(4,6,12,.94);display:flex;align-items:center;justify-content:center;padding:14px";
+    var v = document.createElement("video");
+    v.src = "wow-reel.mp4";
+    v.controls = true; v.playsInline = true; v.setAttribute("playsinline", "");
+    v.preload = "auto";
+    v.style.cssText = "max-width:min(100%,900px);max-height:100%;border-radius:12px;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.6)";
+    v.addEventListener("click", function (ev) { ev.stopPropagation(); });
+    v.addEventListener("error", function () {
+      var m = document.createElement("div");
+      m.textContent = "The reel could not load.";
+      m.style.cssText = "color:#dfe9ff;font:700 14px system-ui,sans-serif";
+      box.appendChild(m);
+    });
+    box.appendChild(v);
+    box.addEventListener("click", function () {
+      try { v.pause(); } catch (x) {}
+      try { v.removeAttribute("src"); v.load(); } catch (x) {}
+      box.remove();
+    });
+    document.body.appendChild(box);
+    var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+  });
+})();
+</script>
+<script>
+/* Story opening. Portrait gets the 9x16 cut, landscape the 16x9 cut, so nothing is letterboxed on the
+   first thing anyone sees. Three rules this must never break: it is skippable, it shows its poster
+   immediately so there is no black gap, and it can never hold the game up - a failed or stalled video
+   dismisses itself and the menu underneath was never blocked. */
+(function () {
+  var KEY = "wowIntroSeen";
+  try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, "1"); } catch (e) {}
+  var portrait = window.innerHeight > window.innerWidth;
+  var src = portrait ? "story_9x16.mp4" : "story_16x9.mp4";
+  var poster = portrait ? "story_9x16.jpg" : "story_16x9.jpg";
+  var box = document.createElement("div");
+  box.id = "wowintro";
+  box.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#05070d;display:flex;align-items:center;justify-content:center";
+  var v = document.createElement("video");
+  v.src = src; v.poster = poster; v.playsInline = true; v.setAttribute("playsinline", "");
+  v.autoplay = true; v.muted = true; v.preload = "auto";
+  v.style.cssText = "width:100%;height:100%;object-fit:contain;background:#05070d";
+  var skip = document.createElement("button");
+  skip.textContent = "SKIP";
+  skip.style.cssText = "position:absolute;top:16px;right:16px;z-index:2;background:rgba(8,12,22,.72);color:#dfe9ff;border:1px solid rgba(223,233,255,.35);border-radius:10px;padding:9px 14px;font:700 12px system-ui,sans-serif;letter-spacing:.12em";
+  var done = false, timer = null;
+  function dismiss() {
+    if (done) return; done = true;
+    if (timer) { clearTimeout(timer); timer = null; }
+    try { v.pause(); } catch (e) {}
+    try { v.removeAttribute("src"); v.load(); } catch (e) {}
+    if (box.parentNode) box.parentNode.removeChild(box);
+  }
+  v.addEventListener("ended", dismiss);
+  v.addEventListener("error", dismiss);
+  box.addEventListener("click", dismiss);
+  skip.addEventListener("click", function (e) { e.stopPropagation(); dismiss(); });
+  box.appendChild(v); box.appendChild(skip);
+  var host = document.body || document.documentElement;
+  host.appendChild(box);
+  /* The menu rebuilds its own DOM after load, which can take the overlay with it. Keep it attached
+     until it is dismissed, and never let that fight the dismiss path. */
+  var keep = setInterval(function () {
+    if (done) { clearInterval(keep); return; }
+    var h = document.body || document.documentElement;
+    if (box.parentNode !== h) h.appendChild(box);
+  }, 250);
+  timer = setTimeout(dismiss, 14000);
+  var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+/* ------------------------------------------------------------------ input */
+  var ptr = { down: false, id: null, x: 0, y: 0, moved: 0 };
+
+  function steerTo(x) {
+    G.ptx = clamp(x, G.roadX + G.pw * 0.52, G.roadX + G.roadW - G.pw * 0.52);
+  }
+  function steerLane(dir) {
+    var idx = Math.round((G.ptx - G.roadX) / G.laneW - 0.5);
+    var next = clamp(idx + dir, 0, 2);
+    G.ptx = laneCenter(next);
+    G.taps++;
+    if (G.taps === 2) hideHint();
+  }
+
+  
