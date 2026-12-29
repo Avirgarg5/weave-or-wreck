@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.21";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.23";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -7128,10 +7128,10 @@ window.TRK = (function () {
   function contactShadow2(w, l) {
     var g = new T.Group();
     var tight = new T.Mesh(new T.PlaneGeometry(w * 0.60, l * 0.56),
-      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.70, depthWrite: false }));
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.88, depthWrite: false }));
     tight.rotation.x = -Math.PI / 2; tight.position.y = 0.026; g.add(tight);
     var soft = new T.Mesh(new T.PlaneGeometry(w * 1.02, l * 1.05),
-      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.24, depthWrite: false }));
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.32, depthWrite: false }));
     soft.rotation.x = -Math.PI / 2; soft.position.y = 0.020; g.add(soft);
     return g;
   }
@@ -9397,7 +9397,7 @@ function gfxSunScreen(renderer, cam) {
     g.userData.flameMat = flameMat;
 
     var glow = new T.Mesh(new T.PlaneGeometry(b.wid * 1.30, b.len * 1.02),
-      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.60,
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.82,
         depthWrite: false }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.032; g.add(glow); g.userData.glow = glow;
     g.add(contactShadow2(b.wid * 2.15, b.len * 1.32));
@@ -9433,7 +9433,8 @@ function gfxSunScreen(renderer, cam) {
             _bb.getSize(_sz);
             if (_sz.z > 0.5) { MODEL_LEN[k] = _sz.z; window.__MEAS = window.__MEAS || {}; window.__MEAS[k] = [+_sz.x.toFixed(2), +_sz.y.toFixed(2), +_sz.z.toFixed(2)]; }
           } catch (e) {}
-          if (k === "classiccoupe") { try { gl.scene.rotation.y = Math.PI; } catch (e) {} }
+          if (!(k in MODEL_YAW)) { console.error("[cars] no MODEL_YAW entry for " + k + " - refusing to guess its orientation"); }
+          else { try { gl.scene.rotation.y = MODEL_YAW[k]; } catch (e) {} }
           if (typeof SH !== "undefined" && SH) SH.key = "";
           if (typeof HH !== "undefined" && HH) HH.key = "";
           try { if (typeof G !== "undefined" && G.mode === "home" && typeof drawHomePreview === "function") drawHomePreview(); } catch (e) {}
@@ -9454,6 +9455,9 @@ function gfxSunScreen(renderer, cam) {
   }
 
   var MODEL = { classichq: "classichq", hatch: "hatch", coupe: "coupe", supercar: "supercar", boss: "supercar", van: "boxtruck", muscle: "muscle", sedan: "sedan", classiccoupe: "classiccoupe", hypercar: "hypercar" };
+  /* every model states which way it points: PI means the art is authored nose-to--Z and must be turned
+     to face the way the car drives. A key missing here throws at load instead of inheriting a default. */
+  var MODEL_YAW = { classichq: Math.PI, hatch: Math.PI, coupe: Math.PI, supercar: Math.PI, muscle: Math.PI, sedan: Math.PI, boxtruck: Math.PI, classiccoupe: Math.PI, hypercar: Math.PI };  /* all nine measured 29 Dec: every glb is authored nose-to--Z, so all nine turn PI. Listed one by one so a new car cannot inherit a guess. */
   var MODEL_LEN = { classichq: 4.59, hatch: 4.69, coupe: 4.59, supercar: 4.60, muscle: 4.90, sedan: 4.70 };
   try { BODIES.classiccoupe = JSON.parse(JSON.stringify(BODIES.coupe)); } catch (e) {}
   try { BODIES.classichq = JSON.parse(JSON.stringify(BODIES.coupe)); } catch (e) {}
@@ -9644,7 +9648,8 @@ function gfxSunScreen(renderer, cam) {
 
   function makeCar(color, dark, scale, bodyName, cheap, paintMul, livery) {
     var name = BODIES[bodyName] ? bodyName : "hatch";
-    var mk = MODEL[name] || "hatch";
+    var mk = MODEL[name];
+    if (!mk) { try { console.error("[cars] unknown body key '" + name + "' - no model mapped, falling back to hatch"); } catch (e) {} mk = "hatch"; }
     var src = CARS[mk];
     if (!src) { loadCarModels(); return makeCarProcedural(color, dark, scale, name); }
     var g = new T.Group();
@@ -10019,8 +10024,9 @@ function gfxSunScreen(renderer, cam) {
         blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
     meRing.rotation.x = -Math.PI / 2; meRing.position.y = 0.04; meRing.renderOrder = 4;
     meRing.visible = false; /* the additive halo read as a hover pad; the contact shadow carries the car now */
+    meRing.name = "meRing"; S.me.userData.meRing = meRing;
     S.me.add(meRing);
-    S.cosmetic = [headCone, meRing];
+    S.cosmetic = [headCone];   /* meRing stays out: the tier pass sets visible on everything in this list and undid the 2.1.19 fix */
 
     var surgeRing = new T.Mesh(new T.PlaneGeometry(5.2, 5.2),
       new T.MeshBasicMaterial({ map: ringTex("110,245,255"), transparent: true, opacity: 0,
@@ -10159,10 +10165,14 @@ function gfxSunScreen(renderer, cam) {
       var _cars = (S.me ? [S.me] : []).concat((S.cars || []).map(function (c) { return c.mesh; }));
       _cars.forEach(function (car) {
         if (!car) return;
-        if (car.userData.glow) car.userData.glow.visible = n >= 1;
-        /* contact shadows stay on at every tier: two flat gradient planes per car, and the
-           single biggest "does this look like a real game" gain for the cost */
+        /* contact shadow: two textured quads, no shader cost, and the single biggest "does this look
+           like a real game" gain. On at every tier, including the default tier 0. */
+        if (car.userData.glow) car.userData.glow.visible = true;
         car.traverse(function (o) { if (o.userData && o.userData.contactShadow) o.visible = true; });
+        /* the additive ring read as a hover pad: off at every tier, and named so it cannot come back
+           through a list. */
+        if (car.userData.meRing) car.userData.meRing.visible = false;
+        car.traverse(function (o) { if (o && o.name === "meRing") o.visible = false; });
       });
       resize();
       applyDrawDistance();
