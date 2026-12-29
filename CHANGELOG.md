@@ -1,3 +1,15 @@
+## 2.1.20 - 29 Dec 2026
+
+- Exhaust flames no longer read as flat amber wedges at the chase angle. They are 0.28 m long instead of 0.55,
+  0.045 m across instead of 0.065, tilted 8 degrees down so they are never dead-on to the lens, and capped at
+  0.50 opacity (0.40 on throttle, 0.30 of that for the shock-diamond floor) instead of 0.75.
+- The tail bar is trim, not a shadow: narrower (0.76 of the car's width), lifted off near-black to a graphite
+  that takes the rim light, with a thin bright top lip so the straight line reads as a seam.
+- The Classic Coupe model was rotated 180 degrees and drove backwards. Fixed at load.
+- Coins: less metal, less emissive, and a 20 degree lean added to the spin so the face catches light instead of
+  reading as a flat disc; the road shadow under each coin is larger and stronger.
+- index md5 e1c332f897f7f98b9d3dd049c33dce18, 1,556,941 bytes. APK versionCode 28, versionName 2.1.20, same release key.
+
 ## 2.1.19 - 29 Dec 2026
 
 - The additive halo ring that sat under the player car (a 4.4 m ring texture at 28% additive) is switched off.
