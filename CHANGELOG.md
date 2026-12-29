@@ -38,6 +38,27 @@ APK, including well-behaved ones. It is not a sign that this build is broken, an
 can suppress it. The only way to remove it is a Play Store listing, which needs a one-time developer
 fee and is not part of this project.
 
+## 2.1.7 - 29 December 2026
+
+Story beats. One short beat before each of the five stages, on the stage card that already exists.
+
+- **Five beats, one thread.** A night courier hauling what nobody else will move, and every mile
+  someone wants it. Three lines per stage, in the game's own voice, building to the last road.
+- **The last line of the intro is now the last line of the game.** "The road remembers who kept going"
+  moved from the opening card to the end of stage 5, where it pays off instead of decorating.
+- **Stage 5 names the boss.** The last road climbs, and VOLT is waiting at the top of it, which is
+  the race the player then drives.
+- **Shown once per stage.** The beat appears under the stage name the first time that stage is
+  reached, fades after about six seconds, and never pauses the car. Each stage is remembered
+  separately, so a beat never repeats.
+- **Skipping the intro does not lose the setup.** The intro and the stage 1 card are two doors to the
+  same beat: if the player skips the intro before the last line, stage 1's card carries it once.
+- **Legibility measured, not eyeballed.** The beat sits on a dark scrim. Text against the sky behind
+  it: 2.48 to 1 on the sunset stage and 4.46 to 1 on the volcano stage without it, 9.78 and 12.83
+  with it. The scrim is there because the sunset sky is bright enough to wash the lines out.
+- md5 `2c8861bb00db2626044d318a3278b8b2`, 1,547,713 bytes.
+- Android: versionCode 15, versionName 2.1.7, same release key.
+
 ## 2.1.6 - 29 December 2026
 
 The garage preview now shows the car you are looking at, and three more cars are replaced with

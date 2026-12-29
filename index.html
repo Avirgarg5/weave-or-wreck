@@ -882,6 +882,12 @@ window.frl = function (k, dt) { var d = Math.max(0, Math.min(0.25, dt || 0)); re
 #wowbanner{position:fixed;left:0;right:0;top:23%;z-index:8200;text-align:center;pointer-events:none;
   opacity:0;transform:translateY(6px)}
 #wowbanner.show{animation:sb 2.55s ease forwards}
+#wowbanner.long.show{animation:sb 6.2s ease forwards}
+#wowbanner .wsbeat{display:block;margin:10px auto 0;max-width:302px;font-size:13px;line-height:1.55;
+  font-weight:600;letter-spacing:.01em;color:#fdfbf7;
+  text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.85);
+  background:rgba(6,7,9,.62);border-radius:10px;padding:8px 11px;
+  box-shadow:0 2px 10px rgba(0,0,0,.45)}
 #wowbanner .sbn{display:block;font-size:30px;font-weight:800;letter-spacing:.06em;color:#fff;
   text-shadow:-2px 0 0 rgba(0,0,0,.9),2px 0 0 rgba(0,0,0,.9),0 -2px 0 rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.9),
     0 0 12px rgba(0,0,0,.85),0 0 22px rgba(0,0,0,.6)}
@@ -6917,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.6";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.7";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -16253,15 +16259,48 @@ body:not(.portrait) #home .hfoot{flex-wrap:wrap;row-gap:6px}
     <div class="wstap" id="wstap">TAP TO CONTINUE</div>
   </div>
 </div>
-<div id="wowbanner"><span class="sbn"></span><span class="sbt"></span></div>
+<div id="wowbanner"><span class="sbn"></span><span class="sbt"></span><span class="wsbeat"></span></div>
 <script>
 /* stage name card: fades in over 250 ms, holds 1800 ms, fades out over 500 ms, never pauses the car */
+/* one story beat per stage, first time that stage is reached. Same spine as the intro:
+   a courier hauling what nobody else will move, and every mile someone wants it. */
+window.STORY_BEATS = [
+  ['You drive a truck full of things people need.',
+   'Every mile, someone tries to take it.',
+   'Weave through them. Do not let it wreck.'],
+  ['The coast is behind you. The cold is not.',
+   'Ice takes the wheels before it takes the nerve.',
+   'Keep the load. Keep moving.'],
+  ['Grey air, and nobody can see what you carry. That is the point.',
+   'Most of them are not trying to stop you. They are just driving.',
+   'Stay off their bumpers.'],
+  ['This is where they stopped pretending.',
+   'Wide open ground, and nothing to hide behind.',
+   'Whatever is in the back is worth more than the truck now.'],
+  ['The coast, the ice, the ash, the dust. All of it was to get here.',
+   'The last road climbs, and VOLT is waiting at the top of it.',
+   'Deliver it, and the road remembers who kept going.']
+];
 window.showStageBanner = function (n) {
   var b = document.getElementById('wowbanner');
   var L = (window.STAGE_NAMES || [])[n - 1];
   if (!b || !L) return;
   b.querySelector('.sbn').textContent = (L.name || '').toUpperCase();
   b.querySelector('.sbt').textContent = L.tagline || '';
+  var beat = b.querySelector('.wsbeat');
+  var lines = (window.STORY_BEATS || [])[n - 1];   /* stage 1's beat is the intro's lines */
+  var key = 'tw_beat_' + n, seen = false;
+  try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
+  if (beat) {
+    if (lines && lines.length && !seen) {
+      beat.textContent = lines.join(' ');
+      try { localStorage.setItem(key, '1'); } catch (e) {}
+      b.classList.add('long');
+    } else {
+      beat.textContent = '';
+      b.classList.remove('long');
+    }
+  }
   b.classList.remove('show');
   void b.offsetWidth;
   b.classList.add('show');
@@ -16292,6 +16331,9 @@ window.showStageBanner = function (n) {
     clearTimeout(timer);
     el.classList.add('gone');
     try { localStorage.setItem(KEY, '1'); } catch (e) {}
+    /* read to the end: the stage 1 card beat has been seen. Skipped early: it has not, so the card
+       still carries the setup the first time stage 1 is reached. */
+    try { if (i >= beats.length - 1) localStorage.setItem('tw_beat_1', '1'); } catch (e) {}
     setTimeout(function () { el.classList.remove('on'); el.style.display = 'none'; }, 380);
   }
   var lastTap = 0;
