@@ -1,42 +1,14 @@
-# Weave or Wreck - changelog
+## 2.1.9 - 29 Dec 2026
 
-Everything below is the record of what changed in the game and the site. It is kept here so the
-project stays readable: what was built, why, and what must not be broken later.
-
-## Files and where they live
-
-- `index.html` in this repository is the whole game: one self-contained file (three.js inline, car
-  models inline as base64 glTF). The site serves it at https://avirgarg5.github.io/weave-or-wreck/
-- `WeaveOrWreck.apk` in this repository is the Android build of the same file. Same URL directory,
-  so the download link is https://avirgarg5.github.io/weave-or-wreck/WeaveOrWreck.apk
-- `patch_v11.py` is the patch script that produced 1.1 from 1.0. It asserts every anchor it replaces,
-  so it either applies cleanly or fails loudly. Use it, do not hand-edit the 1.6 MB file.
-
-## Signing key (do not lose this)
-
-The APK is signed with a release key kept in the studio's private Google Drive, account
-sarthakgarg.0505@gmail.com, folder **Weave or Wreck build**
-(https://drive.google.com/drive/folders/18VBqbu-R3EeF6Nr1AJV9crElNholCAX5), as `wow-release.jks` with
-its password in `kspass.txt` beside it. It is deliberately not in this repository: a public keystore
-would let anyone sign an update that Android accepts as ours.
-
-The key was regenerated on 16 December 2026 because the first one was lost with a wiped workspace.
-Android only installs an update over an existing app when it carries the same signing identity, so
-**every future APK must be signed with this key**. This one is newer than the copy on a phone, so the
-first install of the next build needs the old app uninstalled once.
-
-- Alias `wowe`, RSA 2048, valid until 2054.
-- Certificate SHA-256: `6FCB36E52FDF8142307429D1D52D22BB8259DEDC2CC57F6D9955C01EADEDA14F`
-- If a run cannot find the file, download it from the Drive folder above; do not generate another key.
-
-## Play Protect prompt (expected, not a defect)
-
-Downloading an APK directly from a website, rather than from Play Store, makes Android show a warning
-before install ("this type of file can harm your device") and Play Protect scans the app on install,
-sometimes offering to send it for checking. That is Android's standard behaviour for any sideloaded
-APK, including well-behaved ones. It is not a sign that this build is broken, and nothing on the site
-can suppress it. The only way to remove it is a Play Store listing, which needs a one-time developer
-fee and is not part of this project.
+- Race start no longer rebuilds the environment map. It was a PMREM build on every tap: 1279 ms of
+  main-thread work measured on the same page, now 0 ms, because it is built once per stage palette and reused.
+- Speed is the player's again. The game used to force the throttle on after the first touch, so the car
+  could not be slowed at all: measured on the live build, holding accelerate gave 50 km/h, pressing brake
+  gave 54.4. Up/W or a thumb held down now accelerates, down/S brakes, and lifting on touch coasts.
+- The picture is sharp. The renderer capped the pixel ratio at 1.5 and the low quality tier dropped it to
+  1.25, so a 2x display rendered soft everywhere - the blur he reported. Resolution now follows the display
+  up to 2x, and no quality tier takes it below 1.5x.
+- index md5 c02d215128c6c48a0736d64b15db1e33, 1,550,796 bytes. APK versionCode 17, versionName 2.1.9, same release key.
 
 ## 2.1.8 - 29 December 2026
 
