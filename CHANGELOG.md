@@ -1,3 +1,11 @@
+## 2.1.15 - 29 Dec 2026
+
+- A low-frame-rate guard. If the frame interval stays above 34 ms for about a second and a half, the game steps
+  down once and keeps it for the session: draw distance first, then shadows and quality tier, then the number
+  of rivals and the extra effects. It never steps back up mid-race, so it cannot oscillate, and on a device that
+  holds its frame rate it never fires.
+- index md5 465f10cc257a58f238a1a4482dc1c67f, 1,555,185 bytes. APK versionCode 23, versionName 2.1.15, same release key.
+
 ## 2.1.14 - 29 Dec 2026
 
 - The promo reel is on the game page. It is a card in the home footer that opens the video on click: nothing
