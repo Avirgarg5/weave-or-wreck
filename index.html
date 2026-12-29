@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.16";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.17";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -10075,8 +10075,10 @@ function gfxSunScreen(renderer, cam) {
     R.renderer.setSize(w, h, false);
     R.cam.aspect = w / h;
     R.port = (w / h) < 1;
-    if (R.port) { R.cam.fov = 66; R.cy = 5.4; R.cz = 9.2; R.cl = 1.5; R.cfz = -14.5; }
-    else { R.cam.fov = 52; R.cy = 1.95; R.cz = 4.8; R.cl = 1.08; R.cfz = -7.2; }
+    /* camera sits higher and further back so the road ahead reads at a glance, and looks further down the
+       road rather than at the car's bumper. Portrait keeps its taller framing. */
+    if (R.port) { R.cam.fov = 64; R.cy = 6.0; R.cz = 10.0; R.cl = 1.35; R.cfz = -15.5; }
+    else { R.cam.fov = 50; R.cy = 2.55; R.cz = 6.1; R.cl = 0.95; R.cfz = -9.0; }
     R.cam.updateProjectionMatrix();
   }
 
@@ -10565,8 +10567,8 @@ function gfxSunScreen(renderer, cam) {
         if (_roll) R.cam.rotateZ(_roll);
       }
     })();
-    var baseFov = R.port ? 66 : 52;
-    var wantFov = baseFov + Math.min(14, S.speed * 0.22 + (S.boostT > 0 ? 4 : 0) + (S.nitroT > 0 ? 5 : 0) + (S.nearMissT > 0 ? 2.5 : 0));
+    var baseFov = R.port ? 64 : 50;
+    var wantFov = baseFov + Math.min(9, S.speed * 0.12 + (S.boostT > 0 ? 2.5 : 0) + (S.nitroT > 0 ? 3 : 0) + (S.nearMissT > 0 ? 1.5 : 0));
     if (Math.abs(R.cam.fov - wantFov) > 0.25) { R.cam.fov = wantFov; R.cam.updateProjectionMatrix(); }
 
 
