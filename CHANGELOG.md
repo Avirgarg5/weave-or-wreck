@@ -1,3 +1,12 @@
+## 2.1.27 - 29 Dec 2026
+
+- Skyline podiums are lit buildings instead of black slabs. The podium under every tower was a flat
+ 0x202229 box with no map and no emissive, so at night it read as a hole in the skyline. It now carries
+ the same facade texture as the tower above it at 0.22 emissive, which catches the street light the way
+ the towers do without adding a glow that fights the night look.
+- index md5 ac8efb95a33f914f7642f0e8bf3effaf, 1,562,503 bytes. No APK shipped for this one; versionCode 31
+ carries 2.1.26.
+
 ## 2.1.26 - 29 Dec 2026
 
 - The story opening now stays on screen. The menu builds its own DOM after load and was taking the overlay
