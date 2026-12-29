@@ -1,3 +1,10 @@
+## 2.1.21 - 29 Dec 2026
+
+- The coin is a coin now, not a disc. Its two faces carry a stamped texture: a bright centre falling to a darker
+  rim, a hard rim line, and a W in the middle, with a separate duller gold for the milled edge. A flat disc lit
+  by one sun has no gradient to read, which is why 2.1.20's shading change alone still looked like a sticker.
+- index md5 625e8892d46177cdc218925aa84f82b6, 1,557,968 bytes. APK versionCode 29, versionName 2.1.21, same release key.
+
 ## 2.1.20 - 29 Dec 2026
 
 - Exhaust flames no longer read as flat amber wedges at the chase angle. They are 0.28 m long instead of 0.55,
