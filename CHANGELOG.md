@@ -1,3 +1,9 @@
+## 2.1.16 - 29 Dec 2026
+
+- The low-frame-rate guard now measures 60 frames instead of 90 (one second at 60 fps, three at 20), and its
+  state is visible in RACE3D.dbg() as guard / lowDist / lowFx / far so it can be asserted instead of assumed.
+- index md5 0623064408cbfea27bb8d64627637236, 1,555,274 bytes. APK versionCode 24, versionName 2.1.16, same release key.
+
 ## 2.1.15 - 29 Dec 2026
 
 - A low-frame-rate guard. If the frame interval stays above 34 ms for about a second and a half, the game steps

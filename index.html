@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.15";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.16";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -10200,7 +10200,7 @@ function gfxSunScreen(renderer, cam) {
     if (!R.guardMax && raw > 0 && raw < 1) {
       R.guardWin = R.guardWin || [];
       R.guardWin.push(raw);
-      if (R.guardWin.length >= 90) {
+      if (R.guardWin.length >= 60) {
         var _g = R.guardWin.slice().sort(function (a, b) { return a - b; });
         var _med = _g[_g.length >> 1];
         R.guardWin.length = 0;
@@ -10961,7 +10961,7 @@ window.RACE3D = {
         wheels: (S.me && S.me.userData.wheels) ? S.me.userData.wheels.length : 0,
         calls: R.renderer ? R.renderer.info.render.calls : 0,
         tris: R.renderer ? R.renderer.info.render.triangles : 0,
-        fps: window.__fps || 0,
+        fps: window.__fps || 0, guard: R.guard || 0, lowDist: !!R.lowDist, lowFx: !!R.lowFx, far: R.cam ? R.cam.far : 0,
         stage: S.stage,
         speed: S.speed
       };
