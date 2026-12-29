@@ -38,6 +38,39 @@ APK, including well-behaved ones. It is not a sign that this build is broken, an
 can suppress it. The only way to remove it is a Play Store listing, which needs a one-time developer
 fee and is not part of this project.
 
+## 2.1.5 - 29 December 2026
+
+The garage and the home screen get their structure fixed, the how-to stops dying after one look,
+and three cars are replaced with finished models.
+
+- **Garage rebuilt into four tabs: CARS, UPGRADES, PAINT, BOOSTS.** One scrolling region with a
+  fixed footer, one card height across the tabs, and one navigation model, so nothing crosses the
+  footer boundary and nothing jumps when you switch tab. The stat line is down to SPEED and
+  HANDLING; the third number was telling a player nothing they could act on.
+- **HOW TO PLAY works every time.** It used to return early on the second visit, so the card opened
+  once and was dead afterwards. It now has six real sections (the race, steering on a phone,
+  steering on a keyboard, nitro, the green pickup, score and coins), scrolls inside an 86vh card with
+  a sticky GOT IT, and closes on GOT IT, the backdrop or Escape.
+- **Home screen structure.** Six blocks with a labelled BEST SCORE row, START on TODAY'S RUN, THEME
+  as a labelled footer pill, a chevron on DODGING and a shorter NEXT line. The 320x568 layout used to
+  clip; the panel now fits that screen exactly with no overflow.
+- **Landscape home rebuilt.** The footer owned a 145px grid row and squeezed the row above it to
+  50px, which was a structural bug, not a styling one. The footer now spans both columns on its own
+  63px row, TODAY'S RUN sits under the strip, the mode cards stretch to fill the right column and the
+  premise line hides below 430px tall. Measured at 844x390: strip 140-226, daily 230-303, mode cards
+  26-226, footer 311-374.
+- **No duplicate rival.** The rival car list no longer includes the car the player is driving, so the
+  results panel cannot show two rows for one car.
+- **Three cars replaced with finished models.** The box truck, the classic coupe and the GT were
+  unfinished exports: the coupe had an open engine bay, no glass and a hollow body. They are replaced
+  with the CC0 models from tevy.dev (delivery-van, classic-coupe, electric-gt), re-encoded to plain
+  quantized GLB with 512px textures so the game needs no Basis transcoder and no meshopt decoder.
+  Car models: CC0 1.0, tevy.dev. Source per file in `cars/SOURCES.md`.
+- Build 5,818,769 bytes of site payload with all three models in place, smaller than 2.1.4's
+  6,489,554 bytes.
+- md5 `24b32400f8cb851c5416e7d48dd830e5`, 1,544,805 bytes.
+- Android: versionCode 13, versionName 2.1.5, same release key.
+
 ## 2.1.4 - 27 December 2026
 
 Frames back, and the player gets the choice. 2.1.3 raised the resolution, which was the right call
