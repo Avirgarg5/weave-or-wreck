@@ -1,3 +1,10 @@
+## 2.1.14 - 29 Dec 2026
+
+- The promo reel is on the game page. It is a card in the home footer that opens the video on click: nothing
+  is requested until it is tapped, so it adds nothing to first paint, and it never autoplays. Hidden in the
+  packaged app, where the file is not in the bundle.
+- index md5 48bf067133ad4e2c2db7bcf204361b2a, 1,554,194 bytes. APK versionCode 22, versionName 2.1.14, same release key.
+
 ## 2.1.13 - 29 Dec 2026
 
 - The clock no longer runs in slow motion on a slow machine. The fixed-timestep loop could catch up only 4

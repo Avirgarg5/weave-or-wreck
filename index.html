@@ -1010,7 +1010,7 @@ window.frl = function (k, dt) { var d = Math.max(0, Math.min(0.25, dt || 0)); re
   <div id="hnext"></div>
   <div class="hfoot">
     <div class="hthemes"><span class="hlbl">THEME</span><div id="hthpal"></div></div>
-    <button id="homehow">HOW TO PLAY</button><a id="wowdl" href="https://avirgarg5.github.io/weave-or-wreck/WeaveOrWreck.apk" download="WeaveOrWreck.apk" rel="noopener"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 12l6 6 6-6"/></svg></i>ANDROID APP</a>
+    <button id="wowreel" style="display:none">&#9654; REEL</button><button id="homehow">HOW TO PLAY</button><a id="wowdl" href="https://avirgarg5.github.io/weave-or-wreck/WeaveOrWreck.apk" download="WeaveOrWreck.apk" rel="noopener"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 12l6 6 6-6"/></svg></i>ANDROID APP</a>
     <button id="wowsug" type="button" aria-label="Send a suggestion"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zM9.5 20h5v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1z"/></svg></i>SUGGEST</button>
     <div id="wowq"><button type="button" data-q="smooth">SMOOTH</button><button type="button" data-q="sharp">SHARP</button></div>
     <span id="wowbuild"></span>
@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.13";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.14";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -16440,6 +16440,45 @@ window.showStageBanner = function (n) {
   }
   requestAnimationFrame(tick);
   if (on) box.style.display = 'block';
+})();
+</script>
+
+<script>
+/* Promo reel: a card that opens the video. Nothing loads until it is tapped - the element is created on
+   click, so the reel costs nothing on first paint, and it never plays on its own. Hidden in the packaged
+   app, where the file is not in the bundle. */
+(function () {
+  var b = document.getElementById("wowreel");
+  if (!b) return;
+  if (location.protocol === "file:") return;          /* packaged build: no reel file next to the page */
+  b.style.display = "";
+  b.addEventListener("click", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (document.getElementById("wowreelbox")) return;
+    var box = document.createElement("div");
+    box.id = "wowreelbox";
+    box.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(4,6,12,.94);display:flex;align-items:center;justify-content:center;padding:14px";
+    var v = document.createElement("video");
+    v.src = "wow-reel.mp4";
+    v.controls = true; v.playsInline = true; v.setAttribute("playsinline", "");
+    v.preload = "auto";
+    v.style.cssText = "max-width:min(100%,900px);max-height:100%;border-radius:12px;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.6)";
+    v.addEventListener("click", function (ev) { ev.stopPropagation(); });
+    v.addEventListener("error", function () {
+      var m = document.createElement("div");
+      m.textContent = "The reel could not load.";
+      m.style.cssText = "color:#dfe9ff;font:700 14px system-ui,sans-serif";
+      box.appendChild(m);
+    });
+    box.appendChild(v);
+    box.addEventListener("click", function () {
+      try { v.pause(); } catch (x) {}
+      try { v.removeAttribute("src"); v.load(); } catch (x) {}
+      box.remove();
+    });
+    document.body.appendChild(box);
+    var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+  });
 })();
 </script>
 </body>
