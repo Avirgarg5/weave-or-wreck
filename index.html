@@ -6918,7 +6918,7 @@ window.GLTFLoader = GLTFLoader;
 
 </script>
 <script>window.RACE_BUILD="2.1.5";window.RACE_BUILD_DATE="2026-12-27";</script>
-<script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
+<script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
    Everything in the game already works in road space (distance along the track + lateral offset),
@@ -9409,10 +9409,11 @@ function gfxSunScreen(renderer, cam) {
     }, 9000);
   }
 
-  var MODEL = { classichq: "classichq", hatch: "hatch", coupe: "coupe", supercar: "supercar", boss: "supercar", van: "boxtruck", muscle: "muscle", sedan: "sedan", classiccoupe: "classiccoupe" };
+  var MODEL = { classichq: "classichq", hatch: "hatch", coupe: "coupe", supercar: "supercar", boss: "supercar", van: "boxtruck", muscle: "muscle", sedan: "sedan", classiccoupe: "classiccoupe", hypercar: "hypercar" };
   var MODEL_LEN = { classichq: 4.59, hatch: 4.69, coupe: 4.59, supercar: 4.60, muscle: 4.90, sedan: 4.70 };
   try { BODIES.classiccoupe = JSON.parse(JSON.stringify(BODIES.coupe)); } catch (e) {}
   try { BODIES.classichq = JSON.parse(JSON.stringify(BODIES.coupe)); } catch (e) {}
+  try { BODIES.hypercar = JSON.parse(JSON.stringify(BODIES.supercar)); BODIES.hypercar.len = 4.9; } catch (e) {}
   window.__makeCar = makeCar; window.__BODIES = BODIES; window.__MODEL_LEN = MODEL_LEN;
 
   function mergeGeoList(list, mats, cols) {
@@ -11225,7 +11226,7 @@ window.RACE3D = {
     { id: "muscle",  name: "Muscle Car",  type: "car",  price: 4200,  lvl: 8, a: "#ff7a45", b: "#8d2a1c", wf: 0.66, speed: 1.07, steer: 0.96, hit: 0.72, body: "muscle" },
     { id: "sedan",   name: "Family Sedan",type: "car",  price: 1200,  lvl: 4, a: "#c8d4e6", b: "#33415e", wf: 0.62, speed: 1.02, steer: 1.04, hit: 0.78, body: "sedan" },
     { id: "gtcoupe", name: "Supercar",    type: "car",  price: 6500,  lvl: 9, a: "#ff7a45", b: "#8d2a1c", wf: 0.66, speed: 1.12, steer: 0.98, hit: 0.72, body: "supercar" },
-    { id: "hypercar",name: "Hypercar",    type: "car",  price: 16000, lvl: 12, a: "#eaf6ff", b: "#5a6a8a", wf: 0.68, speed: 1.16, steer: 1.02, hit: 0.72 }
+    { id: "hypercar",name: "Hypercar",    type: "car",  price: 16000, lvl: 12, a: "#eaf6ff", b: "#5a6a8a", wf: 0.68, speed: 1.16, steer: 1.02, hit: 0.72, body: "hypercar" }
   ];
   var BOOSTERS = [
     { id: "shield", name: "Shield", price: 400, blurb: "Absorbs one crash per run" },
@@ -12210,8 +12211,14 @@ window.RACE3D = {
   /* body shape follows the garage ladder: starter hatch, middle coupe, top supercar */
   /* the shop window shows the player's car at the highest detail level we ship */
   function previewBody(v) {
+    /* the garage preview must show the car the row actually is: bodyFor() cannot be used here,
+       it reads BODIES which is out of scope in this script block and throws for every car that
+       does not carry an explicit body, so the mapping is spelled out */
     if (!v || v.type !== "car") return "hatch";
-    return "classichq";
+    if (v.id === "hatch") return "classichq";          /* starter drives the high-detail body */
+    if (v.body) return v.body;                          /* muscle, sedan, supercar */
+    var p = v.price || 0;
+    return p >= 3000 ? "supercar" : (p >= 1500 ? "coupe" : "hatch");
   }
   /* the one place a vehicle gets its 3D body. Keep this out of the VEHICLES literal and out
      of a separate table: this runs during the first UI build, before later vars are assigned. */

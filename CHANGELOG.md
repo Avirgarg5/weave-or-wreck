@@ -38,6 +38,30 @@ APK, including well-behaved ones. It is not a sign that this build is broken, an
 can suppress it. The only way to remove it is a Play Store listing, which needs a one-time developer
 fee and is not part of this project.
 
+## 2.1.6 - 29 December 2026
+
+The garage preview now shows the car you are looking at, and three more cars are replaced with
+finished CC0 models. Two of them had never worked.
+
+- **The garage preview follows the row.** It used to draw the same body for every car in the list,
+  so six rows showed one car and only the header name and paint changed. It now resolves the body
+  from the vehicle itself: the starter shows the GT body, GT Coupe the coupe, Muscle Car the muscle
+  car, Family Sedan the sedan, Supercar the supercar and Hypercar its own hypercar body.
+- **supercar.glb never rendered.** It was a float32 export in arbitrary units with per-part node
+  scales and no glTF extensions declared, so the loader read it correctly and the game's
+  measure-then-scale step turned it into an empty frame. Anyone who unlocked the Supercar got nothing
+  in the garage and nothing on track. Replaced with the CC0 tevy.dev supercar, plain quantized GLB,
+  LOD1, 512px textures.
+- **muscle.glb did not parse at all** (RangeError on a typed array length). Replaced with the CC0
+  tevy.dev muscle car, same pipeline.
+- **Hypercar gets its own body.** It used to alias the supercar. It now uses a distinct closed body,
+  the CC0 tevy.dev hover car, so paying for the top tier buys a different car.
+- Car models: CC0 1.0, tevy.dev. Every model in the set now comes from the same source with the same
+  licence line, and each file's source is listed in `cars/SOURCES.md`.
+- Build is 5,568,534 bytes of site payload, down from 2.1.4's 6,489,554 and 2.1.5's 5,818,769.
+- md5 `db97e3f5bde4148da0ba5b455bb10983`, 1,545,506 bytes.
+- Android: versionCode 14, versionName 2.1.6, same release key.
+
 ## 2.1.5 - 29 December 2026
 
 The garage and the home screen get their structure fixed, the how-to stops dying after one look,
