@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.10";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.11";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -10528,7 +10528,20 @@ function gfxSunScreen(renderer, cam) {
     /* the sky dome travels with the camera: a fixed dome is left behind once the car is a few
        hundred metres down the road, which is what put a black band across the top of the frame */
     if (S.skyDome) { S.skyDome.position.x = R.cam.position.x; S.skyDome.position.z = R.cam.position.z; }
-    R.cam.rotation.z = -(S.meRoll || 0) * 0.14;
+    /* The roll used to be written straight into the camera's euler z AFTER lookAt. Euler decomposition
+       changes branch near a half-turn, so a small z could land as a 180 degree roll - the inverted world
+       he keeps hitting. Composing a clamped local roll cannot do that, and the up vector is checked every
+       frame so the camera can never pass the horizontal. */
+    var _roll = Math.max(-0.12, Math.min(0.12, -(S.meRoll || 0) * 0.14));
+    if (_roll) R.cam.rotateZ(_roll);
+    (function () {
+      var _up = new T.Vector3(0, 1, 0).applyQuaternion(R.cam.quaternion);
+      if (!(_up.y > 0.17)) {
+        R.cam.up.set(0, 1, 0);
+        R.cam.lookAt(_lx, _ly, _lz);
+        if (_roll) R.cam.rotateZ(_roll);
+      }
+    })();
     var baseFov = R.port ? 66 : 52;
     var wantFov = baseFov + Math.min(14, S.speed * 0.22 + (S.boostT > 0 ? 4 : 0) + (S.nitroT > 0 ? 5 : 0) + (S.nearMissT > 0 ? 2.5 : 0));
     if (Math.abs(R.cam.fov - wantFov) > 0.25) { R.cam.fov = wantFov; R.cam.updateProjectionMatrix(); }

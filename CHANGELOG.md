@@ -1,3 +1,11 @@
+## 2.1.11 - 29 Dec 2026
+
+- The camera can no longer roll past level. The roll was written straight into the camera's euler z after
+  lookAt; euler decomposition changes branch near a half-turn, so a small roll value could land as a 180
+  degree roll and the whole world rendered upside down. It is now composed as a clamped local roll, and
+  every frame checks the camera's up vector and rebuilds the view level if it ever passes the horizontal.
+- index md5 c97347e778f6e17ae74a9e67a5decc1d, 1,551,866 bytes. APK versionCode 19, versionName 2.1.11, same release key.
+
 ## 2.1.10 - 29 Dec 2026
 
 - The menu backdrop is sharp. It was sitting inside the race fog, which on a desktop monitor read as a
