@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.17";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.18";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -7127,11 +7127,11 @@ window.TRK = (function () {
   }
   function contactShadow2(w, l) {
     var g = new T.Group();
-    var tight = new T.Mesh(new T.PlaneGeometry(w * 0.52, l * 0.50),
-      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.94, depthWrite: false }));
+    var tight = new T.Mesh(new T.PlaneGeometry(w * 0.60, l * 0.56),
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.70, depthWrite: false }));
     tight.rotation.x = -Math.PI / 2; tight.position.y = 0.026; g.add(tight);
-    var soft = new T.Mesh(new T.PlaneGeometry(w * 1.18, l * 1.15),
-      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.36, depthWrite: false }));
+    var soft = new T.Mesh(new T.PlaneGeometry(w * 1.02, l * 1.05),
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.24, depthWrite: false }));
     soft.rotation.x = -Math.PI / 2; soft.position.y = 0.020; g.add(soft);
     return g;
   }
@@ -7710,9 +7710,9 @@ window.TRK = (function () {
     syncPads();
 
     var coinCount = 30;
-    var coinGeo = new T.CylinderGeometry(0.44, 0.44, 0.09, 14); coinGeo.rotateX(Math.PI / 2);
+    var coinGeo = new T.CylinderGeometry(0.44, 0.44, 0.10, 20); coinGeo.rotateX(Math.PI / 2);
     var coinMesh = new T.InstancedMesh(coinGeo, new T.MeshStandardMaterial({
-      color: 0xffd24a, metalness: 0.78, roughness: 0.22, emissive: 0x996600, emissiveIntensity: 0.45 }), coinCount);
+      color: 0xffc63a, metalness: 0.55, roughness: 0.34, emissive: 0x7a4c00, emissiveIntensity: 0.22 }), coinCount);
     S.coinMesh = coinMesh; S.coinData = [];
     var cm = new T.Matrix4();
     for (i = 0; i < coinCount; i++) {
@@ -7722,6 +7722,13 @@ window.TRK = (function () {
       S.coinData.push({ x: cx, z: cz, rd: -cz, got: false, i: i });
     }
     sc.add(coinMesh);
+    var coinShadow = new T.InstancedMesh(new T.PlaneGeometry(1.7, 1.7),
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.30, depthWrite: false }), coinCount);
+    coinShadow.frustumCulled = false;
+    var zm0 = new T.Matrix4(); zm0.makeScale(0, 0, 0);
+    for (i = 0; i < coinCount; i++) coinShadow.setMatrixAt(i, zm0);
+    coinShadow.instanceMatrix.needsUpdate = true;
+    S.coinShadow = coinShadow; sc.add(coinShadow);
 
     for (i = 0; i < 4; i++) {
       var kindP = i % 2 ? "nitro" : "shield";
@@ -9371,9 +9378,9 @@ function gfxSunScreen(renderer, cam) {
     g.userData.exhaustFlames = exhaustFlames;
     g.userData.flameMat = flameMat;
 
-    var glow = new T.Mesh(new T.PlaneGeometry(b.wid * 1.75, b.len * 1.42),
-      new T.MeshBasicMaterial({ map: radialTex(hexRgb(color)), transparent: true, opacity: 0.40,
-        blending: T.AdditiveBlending, depthWrite: false }));
+    var glow = new T.Mesh(new T.PlaneGeometry(b.wid * 1.30, b.len * 1.02),
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.60,
+        depthWrite: false }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.032; g.add(glow); g.userData.glow = glow;
     g.add(contactShadow2(b.wid * 2.15, b.len * 1.32));
 
@@ -9755,8 +9762,8 @@ function gfxSunScreen(renderer, cam) {
     g.userData.glb = true;
 
     var glow = new T.Mesh(new T.PlaneGeometry(5.2, 6.4),
-      new T.MeshBasicMaterial({ map: radialTex(hexRgb(color)), transparent: true, opacity: 0.40,
-        blending: T.AdditiveBlending, depthWrite: false }));
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.60,
+        depthWrite: false }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.032; g.add(glow); g.userData.glow = glow;
     var _cs = contactShadow2(5.9, 7.1); _cs.userData.contactShadow = true; g.add(_cs);
     if (scale && scale !== 1) g.scale.setScalar(1 + (scale - 1) * 0.35);
@@ -9977,8 +9984,8 @@ function gfxSunScreen(renderer, cam) {
     S.playerBody = opts.body || "hatch";
     S.me.position.set(S.off, 0, 0);
     if (S.me.userData.glow) {
-      S.me.userData.glow.material.opacity = 0.34;
-      S.me.userData.glow.scale.set(1.05, 1.15, 1);
+      S.me.userData.glow.material.opacity = 0.62;
+      S.me.userData.glow.scale.set(1, 1, 1);
     }
 
     var headCone = new T.Mesh(new T.PlaneGeometry(5.6, 16.0),
@@ -10244,7 +10251,7 @@ function gfxSunScreen(renderer, cam) {
     gfxRender(R.renderer, R.scene, R.cam);
   }
 
-  var bendM = null;
+  var bendM = null, cshM = new T.Matrix4();
   function syncWorld() {
     if (!bendM) bendM = new T.Matrix4();
     var i, w, o, p;
@@ -10290,10 +10297,17 @@ function gfxSunScreen(renderer, cam) {
         var cd = S.coinData[i];
         if (cd.got) continue;
         p = TRK.world(cd.rd, cd.x);
-        bendM.makeRotationY(-p.th); bendM.setPosition(p.x, 1.0, p.z);
+        var csp = S.t * 2.1 + cd.i * 0.7;
+        bendM.makeRotationY(-p.th + csp);
+        bendM.setPosition(p.x, 1.0 + 0.10 * Math.sin(S.t * 2.3 + cd.i * 0.9), p.z);
         S.coinMesh.setMatrixAt(cd.i, bendM);
+        if (S.coinShadow) {
+          cshM.makeRotationX(-Math.PI / 2); cshM.setPosition(p.x, 0.055, p.z);
+          S.coinShadow.setMatrixAt(cd.i, cshM);
+        }
       }
       S.coinMesh.instanceMatrix.needsUpdate = true;
+      if (S.coinShadow) S.coinShadow.instanceMatrix.needsUpdate = true;
     }
   }
 
@@ -10422,6 +10436,7 @@ function gfxSunScreen(renderer, cam) {
           cd.got = true; S.coins += (S.coinMul || 1); hidden = true;
           var zm = new T.Matrix4(); zm.makeScale(0, 0, 0);
           S.coinMesh.setMatrixAt(cd.i, zm);
+          if (S.coinShadow) S.coinShadow.setMatrixAt(cd.i, zm);
           if (S.onHud) S.onHud({ coin: true });
         }
       }

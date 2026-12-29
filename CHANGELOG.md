@@ -1,3 +1,20 @@
+## 2.1.18 - 29 Dec 2026
+
+- The coloured glow under every car is gone. In its place a soft dark contact shadow, tight to the wheelbase,
+  no additive blend, following the car's position and heading. It reuses the sprite that was already in the car
+  group, so it adds nothing per frame.
+- Coins read as objects instead of stickers: the disc spins about its own axis and bobs 10 cm, the material is
+  less metallic and far less emissive so the face shades with the sun, and each coin casts a small dark shadow
+  on the road. One extra draw call covers all 30 coins (instanced).
+- index md5 5df017f7e086337a376bd2f95163c1ee, 1,556,271 bytes. APK versionCode 26, versionName 2.1.18, same release key.
+
+## 2.1.17 - 29 Dec 2026
+
+- The chase camera sits higher and further back. Desktop 2.55 high / 6.1 behind, look-at 0.95 / -9.0; portrait
+  6.0 / 10.0. Base FOV 50 (portrait 64) with the speed kick capped at 9 degrees. About half the frame is road
+  ahead now instead of the car filling the middle, with no clipping top or bottom.
+- index md5 b84f767d2a2993a24b867dccb6f231ad, 1,555,467 bytes. APK versionCode 25, versionName 2.1.17, same release key.
+
 ## 2.1.16 - 29 Dec 2026
 
 - The low-frame-rate guard now measures 60 frames instead of 90 (one second at 60 fps, three at 20), and its
