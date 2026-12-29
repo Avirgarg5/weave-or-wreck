@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.22";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.23";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -10024,6 +10024,7 @@ function gfxSunScreen(renderer, cam) {
         blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
     meRing.rotation.x = -Math.PI / 2; meRing.position.y = 0.04; meRing.renderOrder = 4;
     meRing.visible = false; /* the additive halo read as a hover pad; the contact shadow carries the car now */
+    meRing.name = "meRing"; S.me.userData.meRing = meRing;
     S.me.add(meRing);
     S.cosmetic = [headCone];   /* meRing stays out: the tier pass sets visible on everything in this list and undid the 2.1.19 fix */
 
@@ -10164,10 +10165,14 @@ function gfxSunScreen(renderer, cam) {
       var _cars = (S.me ? [S.me] : []).concat((S.cars || []).map(function (c) { return c.mesh; }));
       _cars.forEach(function (car) {
         if (!car) return;
-        if (car.userData.glow) car.userData.glow.visible = n >= 1;
-        /* contact shadows stay on at every tier: two flat gradient planes per car, and the
-           single biggest "does this look like a real game" gain for the cost */
+        /* contact shadow: two textured quads, no shader cost, and the single biggest "does this look
+           like a real game" gain. On at every tier, including the default tier 0. */
+        if (car.userData.glow) car.userData.glow.visible = true;
         car.traverse(function (o) { if (o.userData && o.userData.contactShadow) o.visible = true; });
+        /* the additive ring read as a hover pad: off at every tier, and named so it cannot come back
+           through a list. */
+        if (car.userData.meRing) car.userData.meRing.visible = false;
+        car.traverse(function (o) { if (o && o.name === "meRing") o.visible = false; });
       });
       resize();
       applyDrawDistance();
