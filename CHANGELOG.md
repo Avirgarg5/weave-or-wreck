@@ -1,3 +1,10 @@
+## 2.1.10 - 29 Dec 2026
+
+- The menu backdrop is sharp. It was sitting inside the race fog, which on a desktop monitor read as a
+  soft, blurred game before a race even started. The backdrop is a still scene, so its fog now sits at
+  300-900 and its camera far plane matches: the city behind the menu is crisp, and the race fog is untouched.
+- index md5 d87b6eb8998594317fdb94429b8a01b4, 1,551,112 bytes. APK versionCode 18, versionName 2.1.10, same release key.
+
 ## 2.1.9 - 29 Dec 2026
 
 - Race start no longer rebuilds the environment map. It was a PMREM build on every tap: 1279 ms of
