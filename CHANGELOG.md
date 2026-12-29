@@ -38,6 +38,21 @@ APK, including well-behaved ones. It is not a sign that this build is broken, an
 can suppress it. The only way to remove it is a Play Store listing, which needs a one-time developer
 fee and is not part of this project.
 
+## 2.1.8 - 29 December 2026
+
+A frame-time readout, built into the game rather than bolted on in a test harness.
+
+- **Turn it on with ?fps=1 on the URL, or five fast taps on the build tag in the home footer.** It shows
+  current fps, the 20 second median, p95, the worst stall and the sample count, and it exposes the same
+  numbers as window.__fps. Players never see it: the flag is opt-in and the tap gesture is not advertised.
+- **Why it is in the game.** A measurement that depends on one machine is a measurement we keep not
+  having. With the readout in the build, any screenshot from any device carries the number - the test
+  harness, a cloud device, a real phone - and performance work can be judged before and after on the same
+  instrument.
+- Nothing else changes in this build. No gameplay, no art, no layout.
+- md5 `46893131cb04c4e4474f252d08749dc9`, 1,549,892 bytes.
+- Android: versionCode 16, versionName 2.1.8, same release key.
+
 ## 2.1.7 - 29 December 2026
 
 Story beats. One short beat before each of the five stages, on the stage card that already exists.

@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.7";window.RACE_BUILD_DATE="2026-12-29";</script>
+<script>window.RACE_BUILD="2.1.8";window.RACE_BUILD_DATE="2026-12-29";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -16357,6 +16357,54 @@ window.showStageBanner = function (n) {
       if (e.key === 'Escape') close(); else next();
     }
   });
+})();
+</script>
+<div id="fpsbox" style="position:fixed;left:8px;top:8px;z-index:2147483647;display:none;font:600 11px/1.35 ui-monospace,monospace;color:#eaf6ff;background:rgba(0,0,0,.66);padding:5px 7px;border-radius:7px;pointer-events:none;white-space:pre"></div>
+<script>
+/* frame-time readout, for us and for anyone who needs the number off a real phone.
+   Turn it on with ?fps=1 on the URL, or tap the build tag in the home footer five times fast.
+   Shows current fps, the 20 s median fps and the worst stall in the last 20 s. */
+(function () {
+  var box = document.getElementById('fpsbox');
+  if (!box) return;
+  var on = /[?&]fps=1/.test(location.search);
+  var taps = 0, tapT = 0;
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    while (t && t !== document.body) {
+      if (/v2\.[0-9]/.test((t.textContent || '').slice(0, 12))) {
+        var now = Date.now();
+        taps = (now - tapT < 900) ? taps + 1 : 1; tapT = now;
+        if (taps >= 5) { on = !on; taps = 0; box.style.display = on ? 'block' : 'none'; }
+        return;
+      }
+      t = t.parentNode;
+    }
+  }, true);
+  var win = [];            /* [t, dt] over the last 20 s */
+  var last = 0, started = false;
+  function tick(now) {
+    if (started && last) {
+      var dt = now - last;
+      if (dt > 0) win.push([now, dt]);
+    }
+    last = now; started = true;
+    var cut = now - 20000;
+    while (win.length && win[0][0] < cut) win.shift();
+    if (on && win.length > 20) {
+      var d = win.map(function (r) { return r[1]; }).sort(function (a, b) { return a - b; });
+      var med = d[d.length >> 1], worst = d[d.length - 1];
+      box.textContent = 'fps ' + (1000 / med).toFixed(1) +
+        '  med ' + (1000 / med).toFixed(1) +
+        '  p95 ' + (1000 / d[Math.floor(d.length * 0.95)]).toFixed(1) +
+        '  worst ' + worst.toFixed(0) + 'ms  n' + d.length;
+      window.__fps = { fps: +(1000 / med).toFixed(1), med_dt: +med.toFixed(1),
+                       p95_dt: +d[Math.floor(d.length * 0.95)].toFixed(1), worst_ms: +worst.toFixed(1), n: d.length };
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  if (on) box.style.display = 'block';
 })();
 </script>
 </body>
