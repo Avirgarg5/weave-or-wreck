@@ -1,0 +1,113 @@
+/* ---------- procedural textures (canvas only, zero network) ---------- */
+  function sideFadeTex(color, w, h) {
+    var c = document.createElement("canvas"); c.width = w || 64; c.height = h || 8;
+    var x = c.getContext("2d"), g = x.createLinearGradient(0, 0, c.width, 0);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.5, color); g.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    var t = new T.CanvasTexture(c); t.needsUpdate = true; return t;
+  }
+  function radialTex(rgb) {
+    var c = document.createElement("canvas"); c.width = 64; c.height = 64;
+    var x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 1, 32, 32, 31);
+    g.addColorStop(0, "rgba(" + rgb + ",0.96)");
+    g.addColorStop(0.38, "rgba(" + rgb + ",0.44)");
+    g.addColorStop(0.75, "rgba(" + rgb + ",0.10)");
+    g.addColorStop(1, "rgba(" + rgb + ",0)");
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    var t = new T.CanvasTexture(c); t.needsUpdate = true; return t;
+  }
+  function hexRgb(h) {
+    if (typeof h === "string") {
+      var c = new T.Color(h);
+      return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)].join(",");
+    }
+    return [(h >> 16) & 255, (h >> 8) & 255, h & 255].join(",");
+  }
+  function contactShadow2(w, l) {
+    var g = new T.Group();
+    var tight = new T.Mesh(new T.PlaneGeometry(w * 0.60, l * 0.56),
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.88, depthWrite: false }));
+    tight.rotation.x = -Math.PI / 2; tight.position.y = 0.026; g.add(tight);
+    var soft = new T.Mesh(new T.PlaneGeometry(w * 1.02, l * 1.05),
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.32, depthWrite: false }));
+    soft.rotation.x = -Math.PI / 2; soft.position.y = 0.020; g.add(soft);
+    return g;
+  }
+  function contactShadow(w, l) {
+    var m = new T.Mesh(new T.PlaneGeometry(w, l),
+      new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.8, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.028;
+    return m;
+  }
+  function ringTex(rgb) {
+    var c = document.createElement("canvas"); c.width = 128; c.height = 128;
+    var x = c.getContext("2d");
+    var g = x.createRadialGradient(64, 64, 30, 64, 64, 62);
+    g.addColorStop(0, "rgba(" + rgb + ",0)");
+    g.addColorStop(0.64, "rgba(" + rgb + ",0.08)");
+    g.addColorStop(0.80, "rgba(" + rgb + ",0.92)");
+    g.addColorStop(0.92, "rgba(" + rgb + ",0.22)");
+    g.addColorStop(1, "rgba(" + rgb + ",0)");
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    var t = new T.CanvasTexture(c); t.needsUpdate = true; return t;
+  }
+  function chevronTex(col) {
+    var c = document.createElement("canvas"); c.width = 64; c.height = 64;
+    var x = c.getContext("2d");
+    x.clearRect(0, 0, 64, 64);
+    x.strokeStyle = col || "#7dffb0"; x.lineWidth = 7; x.lineCap = "round";
+    [10, 34].forEach(function (y) {
+      x.beginPath(); x.moveTo(10, y + 16); x.lineTo(32, y); x.lineTo(54, y + 16); x.stroke();
+    });
+    var t = new T.CanvasTexture(c); t.needsUpdate = true; return t;
+  }
+  function bokehDiscTex(rgb) {
+    var c = document.createElement("canvas"); c.width = 128; c.height = 128;
+    var x = c.getContext("2d");
+    var g = x.createRadialGradient(64, 64, 6, 64, 64, 60);
+    g.addColorStop(0, "rgba(" + rgb + ",0.35)");
+    g.addColorStop(0.65, "rgba(" + rgb + ",0.18)");
+    g.addColorStop(0.88, "rgba(" + rgb + ",0.04)");
+    g.addColorStop(1, "rgba(" + rgb + ",0)");
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    var t = new T.CanvasTexture(c); t.needsUpdate = true; return t;
+  }
+
+  function disposeTree(o) {
+    o.traverse(function (n) {
+      if (n.geometry && n.geometry.dispose) n.geometry.dispose();
+      if (n.material) {
+        var ms = Array.isArray(n.material) ? n.material : [n.material];
+        ms.forEach(function (mm) {
+          ["map", "roughnessMap", "normalMap", "emissiveMap"].forEach(function (k) {
+            if (mm[k] && mm[k].dispose && !(mm[k].userData && mm[k].userData.shared)) mm[k].dispose();
+          });
+          if (mm.dispose) mm.dispose();
+        });
+      }
+    });
+  }
+
+  var _padM = null, _padC = null;
+  function syncPads() {
+    if (!S.padDeck || !S.pads || !S.pads.length) return;
+    if (!_padM) { _padM = new T.Matrix4(); _padC = new T.Matrix4(); }
+    for (var i = 0; i < S.pads.length; i++) {
+      var o = S.pads[i], k = o.userData.pi, th = o.rotation.y;
+      _padM.makeRotationY(th); _padM.setPosition(o.position.x, 0.08, o.position.z);
+      S.padDeck.setMatrixAt(k, _padM);
+      for (var sg = 0; sg < 2; sg++) {
+        var sx = (sg ? 1 : -1) * 1.62;
+        _padC.makeRotationY(th);
+        _padC.setPosition(o.position.x + Math.cos(th) * sx, 0.18, o.position.z - Math.sin(th) * sx);
+        S.padRim.setMatrixAt(k * 2 + sg, _padC);
+      }
+      _padM.makeRotationY(th); _padM.setPosition(o.position.x, 0.19, o.position.z);
+      S.padFace.setMatrixAt(k, _padM);
+    }
+    S.padDeck.instanceMatrix.needsUpdate = true;
+    S.padRim.instanceMatrix.needsUpdate = true;
+    S.padFace.instanceMatrix.needsUpdate = true;
+  }
+
+  

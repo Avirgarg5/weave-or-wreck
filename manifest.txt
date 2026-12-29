@@ -5,7 +5,22 @@ core-00-head.html        # src/core/      doctype, head open, easing helper, ski
 ui-10-style-body.html    # src/ui/        the whole stylesheet, body open, canvases, HUD markup
 vendor-20-libs.html      # src/vendor/    CrazyGames SDK, three.js, buffer helpers
 core-30-engine.html      # src/core/      build string, glb manifest, track
-screens-40-race.html     # src/screens/   RACE3D, the 3D race
+race-00-setup.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-01-textures.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-02-world-textures.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-03-world-builder.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-04-texture-helpers.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-05-road-pom.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-06-leaves.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-07-world-pass.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-08-city-wfc.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-09-reflection.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-10-post.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-11-car-profiles.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-12-micro-detail.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-13-glb-loader.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-14-state-machine.html        # src/screens/race/   RACE3D, cut at its own section banners
+race-15-showroom.html        # src/screens/race/   RACE3D, cut at its own section banners
 screens-41-dodge.html    # src/screens/   Traffic Weave, the 2D dodge
 ui-50-ui.html            # src/ui/        controls, how-to, rotate, name, suggestion, daily run
 ui-60-story.html         # src/ui/        stage card, fps readout, reel, story opening, close

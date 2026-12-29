@@ -1,0 +1,11 @@
+/* ---------- 3. low-res reflection probe ---------- */
+function gfxProbe(sc) {
+  try {
+    if (!R.renderer) return;
+    var rt = new T.WebGLCubeRenderTarget(64, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
+    GFX.probe = new T.CubeCamera(0.5, 220, rt);
+    GFX.probe.position.set(0, 1.2, 0);
+    sc.add(GFX.probe);
+  } catch (e) { GFX.probe = null; }
+}
+

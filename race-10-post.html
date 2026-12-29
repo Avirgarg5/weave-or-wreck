@@ -1,0 +1,470 @@
+/* ---------- post chain: haze + god rays + motion blur ---------- */
+var GFX_VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+var GFX_FRAG = [
+  "uniform sampler2D tDiffuse; uniform vec2 uRes; uniform vec2 uSun; uniform float uSunAmt;",
+  "uniform float uTime; uniform float uSpeed; uniform vec2 uVel; uniform float uHaze;",
+  "varying vec2 vUv;",
+  "void main(){",
+  "  vec2 uv = vUv;",
+  "  float hz = (sin(uv.y*150.0 + uTime*7.0)*0.0011 + sin(uv.y*61.0 - uTime*4.7 + uv.x*13.0)*0.0008);",
+  "  float band = smoothstep(0.40, 0.50, uv.y) * (1.0 - smoothstep(0.58, 0.70, uv.y));",
+  "  uv.x += hz * uHaze * band;",
+  "  vec3 col = vec3(0.0); float wsum = 0.0;",
+  "  float mb = clamp(uSpeed, 0.0, 1.0) * 0.0035 + 0.0005;",
+  "  for(int i=0;i<6;i++){",
+  "    float t = (float(i)/5.0 - 0.5);",
+  "    float w = 1.0 - abs(t)*0.55;",
+  "    col += texture2D(tDiffuse, clamp(uv + uVel*t*mb, vec2(0.0015), vec2(0.9985))).rgb * w;",
+  "    wsum += w;",
+  "  }",
+  "  col /= wsum;",
+  "  vec2 d = uSun - uv; float dl = length(d);",
+  "  vec3 rays = vec3(0.0);",
+  "  for(int i=1;i<=10;i++){",
+  "    float f = float(i)/10.0;",
+  "    vec3 s = texture2D(tDiffuse, clamp(uv + d*f*0.85, vec2(0.0015), vec2(0.9985))).rgb;",
+  "    float lum = dot(s, vec3(0.299,0.587,0.114));",
+  "    rays += s * smoothstep(0.55, 0.94, lum) * (1.0 - f) * 0.058;",
+  "  }",
+  "  rays *= uSunAmt * smoothstep(1.55, 0.0, dl);",
+  "  col += rays;",
+  /* speed presentation: radial blur and edge streaks, the way racers show velocity.
+     a cone at the nose was invisible from the chase camera and a wide one read as a
+     ring around the car, so the speed effect lives at the frame edges instead. */
+  "  vec2 cc = uv - vec2(0.5); cc.x *= uRes.x / uRes.y;",
+  "  float rr = length(cc) / 0.55;",
+  "  float spd = clamp(uSpeed, 0.0, 1.0);",
+  "  float edge = smoothstep(0.50, 1.0, rr) * spd;",
+  "  if (edge > 0.002) {",
+  "    vec3 rb = vec3(0.0); float ws = 0.0;",
+  "    for(int i=0;i<5;i++){",
+  "      float f = float(i)/4.0;",
+  "      float k = 1.0 - f * 0.10 * edge;",
+  "      rb += texture2D(tDiffuse, clamp(vec2(0.5) + cc * k, vec2(0.0015), vec2(0.9985))).rgb;",
+  "      ws += 1.0;",
+  "    }",
+  "    col = mix(col, rb / ws, edge * 0.55);",
+  "    float ang = atan(cc.y, cc.x);",
+  "    float sk = pow(max(0.0, sin(ang * 24.0 + uTime * 2.3) * 0.5 + 0.5), 4.0);",
+  "    col += vec3(0.80, 0.88, 1.0) * sk * edge * 0.22;",
+  "  }",
+  "  col = clamp(col, 0.0, 1.0);",
+  "  col = mix(col*12.92, 1.055*pow(col, vec3(0.4166667))-0.055, step(vec3(0.0031308), col));",
+  "  gl_FragColor = vec4(col, 1.0);",
+  "}"
+].join("\n");
+
+function gfxState(renderer) {
+  if (!renderer.__gfx) {
+    renderer.__gfx = { rt: null, quad: null, cam: null, scene: null, w: 0, h: 0, ok: true };
+  }
+  return renderer.__gfx;
+}
+function gfxResize(renderer, st) {
+  var w = Math.max(2, Math.floor(renderer.domElement.width));
+  var h = Math.max(2, Math.floor(renderer.domElement.height));
+  var scale = 1.0;   /* full buffer at every tier: a 0.72 upscale on tier 0 was defeating the dpr floor */
+  var rw = Math.max(2, Math.floor(w * scale)), rh = Math.max(2, Math.floor(h * scale));
+  if (st.rt && st.w === rw && st.h === rh) return;
+  if (st.rt) st.rt.dispose();
+  st.rt = new T.WebGLRenderTarget(rw, rh, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, stencilBuffer: false });
+  st.w = rw; st.h = rh;
+  try { window.__gfxRt = rw + "x" + rh; window.__R = (typeof R !== "undefined" ? R : null); if (!window.__gfxRts) window.__gfxRts = {}; window.__gfxRts[rw + "x" + rh] = (window.__gfxRts[rw + "x" + rh] || 0) + 1; } catch (e) {}
+  if (!st.scene) {
+    st.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    st.scene = new T.Scene();
+    var mat = new T.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: null }, uRes: { value: new T.Vector2(rw, rh) },
+        uSun: { value: new T.Vector2(0.5, 0.75) }, uSunAmt: { value: 0.0 },
+        uTime: { value: 0 }, uSpeed: { value: 0 }, uVel: { value: new T.Vector2(0, 0) }, uHaze: { value: 1.0 }
+      },
+      vertexShader: GFX_VERT, fragmentShader: GFX_FRAG, depthTest: false, depthWrite: false
+    });
+    st.mat = mat;
+    st.quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat);
+    st.quad.frustumCulled = false;
+    st.scene.add(st.quad);
+  }
+  st.mat.uniforms.uRes.value.set(rw, rh);
+}
+
+/* 9b: the camera opens up with speed, so the frame itself says how fast the car is going */
+function gfxFov(cam) {
+  try {
+    if (!cam || cam.isOrthographicCamera) return;
+    var sp = Math.max(0, Math.min(1, GFX.speed || 0));
+    if (GFX.fovApplied != null && Math.abs(cam.fov - GFX.fovApplied) > 0.35) GFX.fovBase = cam.fov;
+    if (GFX.fovBase == null) GFX.fovBase = cam.fov;
+    var f = GFX.fovBase + 10.0 * sp * sp;
+    if (Math.abs(cam.fov - f) > 0.01) { cam.fov = f; cam.updateProjectionMatrix(); }
+    GFX.fovApplied = f;
+  } catch (e) {}
+}
+
+function gfxRender(renderer, scene, cam) {
+  if (!renderer || !scene || !cam) return;
+  /* only the game canvas gets the post chain: the hero and showroom renderers feed small
+     cards and panels, and running them through it shifted their tone */
+  var isMain = (typeof R !== "undefined" && R && R.renderer === renderer);
+  /* tier 0 renders straight to the screen: on a weak phone a plain full-resolution frame reads
+     better than a bloom pass over a smaller one, and the pass is the biggest single saving here */
+  if (GFX.disabled || window.__gfxNoPost || !isMain || (typeof R !== "undefined" && R && R.tier === 0)) { renderer.render(scene, cam); return; }
+  var st = gfxState(renderer);
+  if (!st.ok) { renderer.render(scene, cam); return; }
+  try {
+    gfxResize(renderer, st);
+    window.__grN = (window.__grN || 0) + 1;
+    gfxTick(scene, cam);
+    gfxFov(cam);
+    window.__gtN = (window.__gtN || 0) + 1;
+    var prevAuto = renderer.toneMapping;
+    renderer.setRenderTarget(st.rt);
+    renderer.render(scene, cam);
+    renderer.setRenderTarget(null);
+    gfxSunScreen(renderer, cam);
+    var u = st.mat.uniforms;
+    u.tDiffuse.value = st.rt.texture;
+    u.uTime.value = GFX.t;
+    renderer.render(st.scene, st.cam);
+  } catch (e) {
+    st.ok = false;
+    window.__gfxErr = String(e && e.message || e);
+    try { renderer.setRenderTarget(null); } catch (e2) {}
+    renderer.render(scene, cam);
+  }
+}
+
+
+/* ================= second keyword set: car-level effects =================
+   5  image-based lighting  - PMREM of a procedural sky/ground, on chrome, buildings
+   7  tyre smoke ribbons    - puff sprites off the rear wheels under hard steering
+   8  shock diamonds        - banded additive exhaust flame
+   9  vapour cone           - translucent cone at the nose at speed
+   12 quaternion rotation   - banking as a slerped quaternion, not the euler roll
+*/
+function gfxSkyEnvScene() {
+  var s = new T.Scene();
+  var mat = new T.ShaderMaterial({
+    side: T.BackSide, depthWrite: false,
+    uniforms: {
+      uHor: { value: new T.Color(0.88, 0.74, 0.64) },
+      uZen: { value: new T.Color(0.44, 0.58, 0.82) },
+      uGnd: { value: new T.Color(0.30, 0.24, 0.19) }
+    },
+    vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "varying vec3 vP; uniform vec3 uHor, uZen, uGnd;"
+      + " void main(){ float h = normalize(vP).y;"
+      + " vec3 c = h > 0.0 ? mix(uHor, uZen, pow(h, 0.62)) : mix(uHor, uGnd, pow(-h, 0.45));"
+      + " gl_FragColor = vec4(c, 1.0); }"
+  });
+  s.add(new T.Mesh(new T.SphereGeometry(40, 24, 16), mat));
+  return s;
+}
+function gfxIBL(renderer) {
+  if (GFX.envTex || GFX.envTried) return GFX.envTex || null;
+  GFX.envTried = true;
+  try {
+    if (!T.PMREMGenerator) return null;
+    var pm = new T.PMREMGenerator(renderer);
+    var rt = pm.fromScene(gfxSkyEnvScene(), 0.04);
+    GFX.envTex = rt.texture;
+    pm.dispose();
+    window.__ibl = "ok";
+  } catch (e) { window.__ibl = "err " + (e && e.message || e); }
+  return GFX.envTex || null;
+}
+function gfxIBLApply(ws) {
+  if (GFX.iblDone || !GFX.envTex) return;
+  GFX.iblDone = true;
+  var n = 0;
+  try {
+    ws.traverse(function (o) {
+      if (!o.isMesh || !o.material) return;
+      var mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (var i = 0; i < mats.length; i++) {
+        var m = mats[i];
+        if (!m || !m.isMeshStandardMaterial || m.envMap) continue;
+        if (m.userData && m.userData.__gfxRoad) continue;
+        var nm = (m.name || "") + "|" + (o.name || "");
+        /* the paint and the glass keep the values the live build was tuned to */
+        if (/body|paint|glass|window/i.test(nm)) continue;
+        m.envMap = GFX.envTex;
+        m.envMapIntensity = /chrome|metal|rim/i.test(nm) ? 1.45 : 0.40;
+        m.needsUpdate = true;
+        n++;
+      }
+    });
+  } catch (e) { window.__iblErr = String(e && e.message || e); }
+  window.__iblN = n;
+}
+function gfxDiamondTex() {
+  if (GFX.tex.diamond) return GFX.tex.diamond;
+  var t = gfxCanvasTex(8, 128, function (g) {
+    var gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0.00, "#ffffff");
+    gr.addColorStop(0.16, "#7fd8ff");
+    gr.addColorStop(0.30, "#ffffff");
+    gr.addColorStop(0.44, "#5cc0ff");
+    gr.addColorStop(0.58, "#ffffff");
+    gr.addColorStop(0.74, "#8ce2ff");
+    gr.addColorStop(1.00, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 8, 128);
+  }, true);
+  GFX.tex.diamond = t;
+  return t;
+}
+function gfxCarFx(ws, cp, fwd, spd, dt) {
+  var S3 = (typeof RACE3D !== "undefined" && RACE3D && RACE3D.state) ? RACE3D.state : null;
+  var car = S3 && S3.me;
+  if (!car) return;
+
+  /* 5: image-based lighting, baked once from a procedural sky */
+  if (R.renderer && !/noibl/.test(location.search)) { var env = gfxIBL(R.renderer); if (env) gfxIBLApply(ws); }
+
+  gfxClipmap(ws, (typeof R !== "undefined" && R && R.cam) ? R.cam : cp);
+  gfxCity(ws);
+
+  var steer = (typeof S3.steerVis === "number") ? S3.steerVis : 0;
+  var sp = Math.min(1, Math.abs(S3.speed || 0) / 46);
+
+  /* 12: quaternion banking. The game writes the pose as euler every frame, so this is
+     applied on top at render time and can never accumulate. */
+  if (!GFX.q) { GFX.q = new T.Quaternion(); GFX.qz = new T.Vector3(0, 0, 1); GFX.base = new T.Quaternion(); }
+  var target = -Math.max(-1, Math.min(1, steer)) * 0.30 * sp;
+  GFX.bank = (GFX.bank || 0) + (target - (GFX.bank || 0)) * window.frl((9) / 60, dt);
+  GFX.base.copy(car.quaternion);
+  GFX.q.setFromAxisAngle(GFX.qz, GFX.bank);
+  car.quaternion.copy(GFX.base).multiply(GFX.q);
+
+  /* 9: speed presentation - handled in the post chain (edge streaks, radial blur) and in
+     gfxFov below. A cone at the nose sat inside the body; a wide one read as a ring. */
+
+  /* 8: shock diamonds in the exhaust flame */
+  var fm = car.userData && car.userData.flameMat;
+  if (fm) {
+    if (!fm.map) { fm.map = gfxDiamondTex(); fm.needsUpdate = true; }
+    /* only near top speed or on nitro: a floor here put two lit cones under the rear bumper */
+    var base = 0.40 * Math.max(0, Math.min(1, (sp - 0.78) / 0.22)) + (S3.nitroT > 0 ? 0.30 : 0);
+    fm.opacity = Math.max(fm.opacity || 0, Math.min(0.50, base));
+  }
+
+  /* 7: tyre smoke off the rear wheels */
+  if (!GFX.tyre) {
+    GFX.tyre = [];
+    var puff = gfxPuffTex();
+    for (var i = 0; i < 14; i++) {
+      var sm = new T.SpriteMaterial({ map: puff, transparent: true, opacity: 0, depthWrite: false, color: 0xf2f6ff });
+      var s2 = new T.Sprite(sm);
+      s2.visible = false;
+      ws.add(s2);
+      GFX.tyre.push({ sp: s2, life: 0, max: 1, v: new T.Vector3() });
+    }
+  }
+  GFX.tyreSpawn = (GFX.tyreSpawn || 0) - dt;
+  var hard = Math.abs(steer) > 0.45 && sp > 0.30;
+  if (hard && GFX.tyreSpawn <= 0) {
+    GFX.tyreSpawn = 0.05;
+    for (var k = 0; k < GFX.tyre.length; k++) {
+      var t0 = GFX.tyre[k];
+      if (t0.life > 0) continue;
+      car.updateMatrixWorld();
+      var p = new T.Vector3((steer > 0 ? 1 : -1) * 0.78, 0.16, 1.25);
+      car.localToWorld(p);
+      t0.sp.position.copy(p);
+      t0.sp.visible = true;
+      t0.life = t0.max = 0.70 + Math.random() * 0.40;
+      t0.v.set((Math.random() - 0.5) * 0.5, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.5);
+      break;
+    }
+  }
+  for (var k2 = 0; k2 < GFX.tyre.length; k2++) {
+    var t1 = GFX.tyre[k2];
+    if (t1.life <= 0) continue;
+    t1.life -= dt;
+    var f = Math.max(0, t1.life / t1.max);
+    t1.sp.position.addScaledVector(t1.v, dt * 1.6);
+    var sc = 0.5 + (1 - f) * 1.7;
+    t1.sp.scale.set(sc, sc * 0.85, 1);
+    t1.sp.material.opacity = 0.36 * f * f;
+    if (t1.life <= 0) { t1.sp.visible = false; t1.sp.material.opacity = 0; }
+  }
+}
+
+/* per-frame work: probe, smoke, sun screen position, camera velocity */
+function gfxTick(scene, cam) {
+  var now = (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now()) / 1000;
+  var dt = GFX.last ? Math.min(0.05, now - GFX.last) : 0.016;
+  GFX.last = now; GFX.t += dt;
+
+  /* the race world and its camera, whatever else is being rendered this frame:
+     the hero and showroom scenes render too, and they must not drive any of this */
+  var ws = (typeof R !== "undefined" && R && R.scene) ? R.scene : null;
+  var wc = (typeof R !== "undefined" && R && R.cam) ? R.cam : null;
+  var live = !!(ws && wc && ws.userData && ws.userData.__gfxWorld);
+  try { window.__racing = live; } catch (e) {}
+  if (!live) return;
+
+  if (!ws.__sunLight) {
+    ws.traverse(function (o) { if (o.isDirectionalLight && !ws.__sunLight) ws.__sunLight = o; });
+  }
+  var sl = ws.__sunLight;
+  if (sl) {
+    GFX.sunDir.copy(sl.position).normalize();
+    if (GFX.leafU) GFX.leafU.value.copy(GFX.sunDir);
+    if (GFX.skyU) GFX.skyU.value.copy(GFX.sunDir);
+  }
+
+  var cp = wc.position;
+  if (!GFX.lastCam) GFX.lastCam = cp.clone();
+  var dx = (cp.x - GFX.lastCam.x), dz = (cp.z - GFX.lastCam.z);
+  GFX.vel.set(Math.max(-1, Math.min(1, dx * 0.9)), Math.max(-1, Math.min(1, dz * 0.9)));
+  GFX.lastCam.copy(cp);
+  var spd = Math.sqrt(dx * dx + dz * dz) / Math.max(0.001, dt);
+  var _gk = window.frq(0.85, dt);
+  GFX.speed = GFX.speed * _gk + Math.min(1, spd / 34) * (1 - _gk);
+
+  if (!GFX.fwd) GFX.fwd = new T.Vector3();
+  wc.getWorldDirection(GFX.fwd);
+  var fwd = GFX.fwd;
+  var gx = cp.x + fwd.x * 9, gz = cp.z + fwd.z * 9;
+
+  /* 3: reflection probe at the car */
+  if (GFX.probe && GFX.probe.parent === ws) {
+    GFX.probeTick = (GFX.probeTick || 0) + 1;
+    GFX.probe.position.set(gx, 2.6, gz);
+    if (GFX.probeTick % 3 === 0 && R.renderer) {
+      try { GFX.probe.update(R.renderer, ws); } catch (e) {}
+      if (!GFX.probeApplied) {
+        GFX.probeApplied = true;
+        var tex = GFX.probe.renderTarget.texture;
+        /* the paint keeps the build's own studio envMap: swapping it for the probe
+           darkened the body. The probe texture is kept for the wet-road pass. */
+        GFX.probeTex = tex;
+      }
+    }
+  }
+
+  /* one-time dump of the big flat meshes: which of them is the road we see */
+  if (!window.__cands && GFX.t > 0.02) {
+    var list = [];
+    ws.traverse(function (o) {
+      if (!o.isMesh || !o.geometry) return;
+      var g = o.geometry; var w = 0, h = 0;
+      if (g.parameters && g.parameters.width) { w = g.parameters.width; h = g.parameters.height || 0; }
+      else { try { g.computeBoundingBox(); var bb = g.boundingBox; w = bb.max.x - bb.min.x; h = bb.max.z - bb.min.z; } catch (e) {} }
+      if (w * h < 400) return;
+      var wy = 0; try { wy = o.getWorldPosition(new T.Vector3()).y; } catch (e) {}
+      list.push({ k: w * h, s: (o.name || "-") + ":" + (o.material ? o.material.type.replace("Mesh", "").replace("Material", "") : "?") + ":" + Math.round(w) + "x" + Math.round(h) + ":y" + Math.round(wy) + ":" + (o.material && o.material.map ? "map" : "nomap") });
+    });
+    list.sort(function (a, b) { return b.k - a.k; });
+    window.__cands = list.slice(0, 5).map(function (x) { return x.s; }).join(" | ");
+  }
+
+  /* which mesh is really the road under the car */
+  if (!window.__roadHit) {
+    try {
+      var rc = new T.Raycaster(new T.Vector3(gx, 1.0, gz), new T.Vector3(0, -1, 0), 0, 14);
+      rc.camera = wc;
+      var hits = rc.intersectObject(ws, true), h0 = null;
+      for (var hi = 0; hi < hits.length; hi++) { if (hits[hi].object && hits[hi].object.isMesh) { h0 = hits[hi].object; break; } }
+      window.__roadHit = h0 ? (h0.name || "(noname)") + "/" + (h0.material ? h0.material.type : "?") + "/map" + (h0.material && h0.material.map ? "y" : "n") : "none";
+      if (h0 && h0.material) { try { gfxAsphalt(h0.material); } catch (e) { window.__roadErr = String(e && e.message || e); } }
+    } catch (e) { window.__roadHit = "err " + e.message; }
+  }
+
+  /* 5: far shadow cascade follows the same point */
+  if (S && S.sunFar && S.sun) {
+    var far = S.sunFar;
+    far.target.position.set(gx, 0, gz);
+    /* same direction as the game's own sun: a second direction double-shadowed the car
+       onto the road as a big grey smudge */
+    var d0 = (S.sun.position && S.sun.position.lengthSq() > 0.001) ? S.sun.position.clone().normalize() : new T.Vector3(-0.6, 0.7, -0.4);
+    far.position.copy(far.target.position).addScaledVector(d0, 70);
+    far.target.updateMatrixWorld();
+  }
+
+  /* 7: smoke banks drifting ahead of the camera */
+  if (GFX.smoke.length) {
+    var rx = -fwd.z, rz = fwd.x;
+    for (var i = 0; i < GFX.smoke.length; i++) {
+      var sp = GFX.smoke[i], u = sp.userData;
+      if (!u.on) { u.on = true; u.sd = 150 + Math.random() * 120; u.off = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 24); u.ph = Math.random() * 6.28; u.size = 14 + Math.random() * 12; }
+      u.sd -= spd * dt * 0.12;
+      if (u.sd < 120) { u.sd = 210 + Math.random() * 120; u.off = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 24); }
+      sp.position.set(cp.x + fwd.x * u.sd + rx * u.off, 3.2 + Math.sin(GFX.t * 0.7 + u.ph) * 0.5, cp.z + fwd.z * u.sd + rz * u.off);
+      sp.scale.set(u.size * 0.75, u.size * 0.42, 1);
+      sp.material.opacity = 0.055 * Math.max(0, Math.min(1, (u.sd - 120) / 120));
+    }
+  }
+
+  /* second keyword set: IBL, banking, vapour cone, shock diamonds, tyre smoke */
+  try { gfxCarFx(ws, cp, fwd, spd, dt); } catch (e) { window.__carFxErr = String(e && e.message || e); }
+}
+
+/* gfxRender keeps its own uniforms; the sun screen position is filled here */
+function gfxSunScreen(renderer, cam) {
+  var st = gfxState(renderer);
+  if (!st || !st.mat) return;
+  var p = new T.Vector3().copy(cam.position).addScaledVector(GFX.sunDir, 320);
+  p.project(cam);
+  st.mat.uniforms.uSun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5);
+  /* the rays may only fire when the sun is genuinely in front of the camera: the sun vector
+     was pointing the other way, so the scatter was laid over the road on the wrong side */
+  var fwdC = new T.Vector3();
+  cam.getWorldDirection(fwdC);
+  var front = GFX.sunDir.dot(fwdC);
+  var inFront = Math.max(0, Math.min(1, front * 4));
+  st.mat.uniforms.uSunAmt.value = (0.35 + 0.65 * inFront) * inFront;
+  if (typeof location !== "undefined" && /norays/.test(location.search)) st.mat.uniforms.uSunAmt.value = 0;
+  st.mat.uniforms.uSpeed.value = GFX.speed;
+  st.mat.uniforms.uVel.value.copy(GFX.vel);
+}
+
+  /* the env map is a PMREM build: a second of main-thread work if it runs on the tap.
+     one per stage palette, built once, reused, and warmed while the player is still on the menu. */
+  var ENVC = {};
+  function envCached(renderer, stage) {
+    var k = "s" + (stage || 1);
+    if (ENVC[k]) return ENVC[k];
+    ENVC[k] = raceEnvMap(renderer);
+    return ENVC[k];
+  }
+  function prewarm(stage) {
+    try { if (!R.renderer) return false; envCached(R.renderer, stage); return true; } catch (e) { return false; }
+  }
+  function raceEnvMap(renderer) {
+    var LKe = look();
+    var ec2 = document.createElement("canvas"); ec2.width = 512; ec2.height = 256;
+    var g2 = ec2.getContext("2d");
+    var lg = g2.createLinearGradient(0, 0, 0, 256);
+    for (var ei = 0; ei < LKe.sky.length; ei++) lg.addColorStop(LKe.sky[ei][0], LKe.sky[ei][1]);
+    g2.fillStyle = lg; g2.fillRect(0, 0, 512, 256);
+    var sgr = g2.createRadialGradient(256, 132, 2, 256, 132, 120);
+    sgr.addColorStop(0, "rgba(255,252,240,1)"); sgr.addColorStop(0.10, "rgba(255,226,170,0.85)");
+    sgr.addColorStop(0.40, "rgba(255,170,110,0.35)"); sgr.addColorStop(1, "rgba(255,120,60,0)");
+    g2.fillStyle = sgr; g2.fillRect(0, 0, 512, 256);
+    g2.fillStyle = "rgba(255,190,130,0.25)"; g2.fillRect(0, 148, 512, 28);
+    var er = rng(20250);
+    for (var eb = 0; eb < 28; eb++) {
+      var bw = 8 + er() * 30, bh = 22 + er() * 76, bx = er() * 512;
+      g2.fillStyle = er() < 0.6 ? "rgba(22,16,18,0.92)" : "rgba(46,28,24,0.88)";
+      g2.fillRect(bx, 200 - bh, bw, bh);
+      for (var ew = 0; ew < 8; ew++) {
+        if (er() < 0.42) continue;
+        g2.fillStyle = er() < 0.5 ? "rgba(255,214,150,0.88)" : "rgba(255,170,110,0.72)";
+        g2.fillRect(bx + 2 + er() * Math.max(1, bw - 5), 202 - bh + er() * Math.max(1, bh - 6), 2.4, 2.4);
+      }
+    }
+    g2.fillStyle = "rgba(32,22,18,0.60)"; g2.fillRect(0, 202, 512, 54);
+    var et = new T.CanvasTexture(ec2);
+    et.mapping = T.EquirectangularReflectionMapping;
+    var out = et;
+    try {
+      var pg = new T.PMREMGenerator(renderer);
+      out = pg.fromEquirectangular(et).texture;
+      pg.dispose();
+      et.dispose();
+    } catch (e) {}
+    return out;
+  }
