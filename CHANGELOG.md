@@ -1,3 +1,14 @@
+## 2.1.12 - 29 Dec 2026
+
+- The car body's bank is clamped to about 20 degrees whatever the physics does, so a hard turn, a collision
+  or a bad landing can never roll the body past a quarter turn.
+- The camera's up vector is now exposed each frame as window.__camUpY, so a stage can be asserted instead of
+  eyeballed: it must stay above the horizontal for the whole run.
+- The frame readout no longer overwrites window.__fps with an object. That object made every numeric
+  comparison in the automatic quality switch false, so while the overlay was open the game stopped
+  adjusting its own quality tier. The object is now window.__fpsBox and __fps stays a number.
+- index md5 76bf2ce92b5f15959e5833f84e9abaa0, 1,551,968 bytes. APK versionCode 20, versionName 2.1.12, same release key.
+
 ## 2.1.11 - 29 Dec 2026
 
 - The camera can no longer roll past level. The roll was written straight into the camera's euler z after
