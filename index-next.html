@@ -10086,8 +10086,13 @@ function gfxSunScreen(renderer, cam) {
     /* cached per stage: rebuilding this on every race start cost ~1.3 s of main thread */
     R.scene.environment = envCached(R.renderer, S.stage);
 
+    window.__st = window.__st || []; var __t0 = performance.now(), __last = __t0;
+    function __m2(n){ var t = performance.now(); window.__st.push([n, Math.round(t - __last)]); __last = t; }
+    __m2("start-entry");
     buildWorld();
+    __m2("buildWorld");
     applyDrawDistance();
+    __m2("applyDrawDistance");
     /* the menu backdrop used to sit inside the race fog, which read as a soft, blurred game on a
        desktop monitor. The backdrop is a still scene: push its fog out so the city is crisp. */
     if (S.menu) { try { if (R.cam) { R.cam.far = 900; R.cam.updateProjectionMatrix(); } if (R.scene && R.scene.fog) { R.scene.fog.near = 300; R.scene.fog.far = 900; } } catch (e) {} }
@@ -10104,6 +10109,8 @@ function gfxSunScreen(renderer, cam) {
     if (!S.menu && window.showStageBanner) { try { window.showStageBanner(S.stage); } catch (e) {} }
     var LK = look();
     var colors = [0x4deaff, 0xff3fb0, 0x8cff78, 0xffcf5e, 0xff6aa8, 0xb48cff];
+    __m2("pre-player-car");
+    __m2("player-car");
     S.me = makeCar(opts.color || colors[0], 0x0a2a38, 1, opts.body || "hatch", true, 1.52, opts.livery || 0);
     S.playerBody = opts.body || "hatch";
     S.me.position.set(S.off, 0, 0);
@@ -10142,6 +10149,7 @@ function gfxSunScreen(renderer, cam) {
       S.me.add(bub); S.shieldBub = bub;
     } else S.shieldBub = null;
     R.scene.add(S.me);
+    __m2("pre-traffic");
 
     S.cars = [];
     var rivals = (S.stage === 5) ? 1 : (R.lowFx ? 2 : 4);
