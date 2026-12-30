@@ -7832,10 +7832,14 @@ var GFX = window.GFX = {
    never be served, and switching stage disposes the old one before building the new one. */
 (function () {
   var rawBuild = buildWorld;
+  window.__wc = { hits: 0, builds: 0, disposes: 0, menuStage: null, raceStage: null, lastReason: "" };
   buildWorld = function () {
     var sc = R.scene, i;
     if (!sc) return rawBuild();
+    if (S.menu) window.__wc.menuStage = S.stage; else window.__wc.raceStage = S.stage;
     if (R.worldCache && R.worldCache.stage === S.stage && R.worldCache.kids.length) {
+      window.__wc.hits++;
+      window.__wc.lastReason = "hit stage " + S.stage;
       while (sc.children.length) sc.children.pop();
       for (i = 0; i < R.worldCache.kids.length; i++) sc.add(R.worldCache.kids[i]);
       return;
@@ -7844,6 +7848,8 @@ var GFX = window.GFX = {
       for (i = 0; i < R.worldCache.kids.length; i++) { try { disposeTree(R.worldCache.kids[i]); } catch (e) {} }
     }
     R.worldCache = null;
+    window.__wc.builds++;
+    window.__wc.lastReason = "build stage " + S.stage + (S.menu ? " (menu)" : " (race)");
     rawBuild();
     R.worldCache = { stage: S.stage, kids: sc.children.slice() };
   };
