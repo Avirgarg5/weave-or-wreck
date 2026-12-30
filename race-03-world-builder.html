@@ -486,3 +486,39 @@ var GFX = window.GFX = {
   vel: new T.Vector2(0, 0), speed: 0, worlds: [], enabled: true
 };
 
+
+/* ---------- world cache: one stage's built world, kept between races ----------
+   Building the world costs ~3.8 s of main thread on every race start, and the stage geometry does not
+   change between attempts. Only the last built stage is kept: holding all five would trade a freeze for
+   a crash on a 4 GB phone. An entry is written only after a build finishes, so a half-built world can
+   never be served, and switching stage disposes the old one before building the new one. */
+(function () {
+  var rawBuild = buildWorld;
+  window.__wc = { hits: 0, builds: 0, disposes: 0, menuStage: null, raceStage: null, lastReason: "" };
+  buildWorld = function () {
+    var sc = R.scene, i;
+    if (!sc) return rawBuild();
+    if (S.menu) window.__wc.menuStage = S.stage; else window.__wc.raceStage = S.stage;
+    if (R.worldCache && R.worldCache.stage === S.stage && R.worldCache.kids.length) {
+      window.__wc.hits++;
+      window.__wc.lastReason = "hit stage " + S.stage;
+      while (sc.children.length) sc.children.pop();
+      for (i = 0; i < R.worldCache.kids.length; i++) sc.add(R.worldCache.kids[i]);
+      return;
+    }
+    if (R.worldCache && R.worldCache.kids.length) {
+      for (i = 0; i < R.worldCache.kids.length; i++) { try { disposeTree(R.worldCache.kids[i]); } catch (e) {} }
+    }
+    /* A miss on the race path means the menu and the race disagree about the stage, and the freeze is
+       silently back. Fail loudly where a test can see it, never in front of the player. */
+    if (!S.menu && R.worldCache && R.worldCache.stage !== S.stage) {
+      window.__wc.miss = true;
+      try { console.error("WOW world-cache miss: cached stage " + R.worldCache.stage + ", race stage " + S.stage); } catch (e) {}
+    }
+    R.worldCache = null;
+    window.__wc.builds++;
+    window.__wc.lastReason = "build stage " + S.stage + (S.menu ? " (menu)" : " (race)");
+    rawBuild();
+    R.worldCache = { stage: S.stage, kids: sc.children.slice() };
+  };
+})();
