@@ -7338,35 +7338,49 @@ window.TRK = (function () {
 
   /* ---------- race world builder: ultra-photorealistic track, skyline depth, lighting, and soft shadows ---------- */
   function buildWorld() {
+    var __t0 = performance.now(), __last = __t0; window.__secs = [];
+    function __m(name){ var t = performance.now(); window.__secs.push([name, Math.round(t - __last)]); __last = t; }
     var sc = R.scene, i, r = rng(99173);
     while (sc.children.length) { var c = sc.children.pop(); disposeTree(c); }
+    __m("3_var_LK__look");
     var LK = look();
     S.fogCol = new T.Color(LK.fog);
     /* Atmospheric fog calibrated to emulate depth of field with the background softly blurred */
     sc.fog = new T.Fog(S.fogCol.getHex(), LK.fogNear, LK.fogFar);
 
+    __m("8_var_sky__new_TMeshnew_TSphereG");
     var sky = new T.Mesh(new T.SphereGeometry(620, 32, 20),
       new T.MeshBasicMaterial({ map: skyDomeTex(LK), side: T.BackSide, depthWrite: false, fog: false }));
+    __m("10_scaddsky");
     sc.add(sky);
     S.skyDome = sky;
 
+    __m("13_var_gTex__noiseTex777__base");
     var gTex = noiseTex(777, { base: "#9c9c9c", specks: 16000, streaks: 0 });
     gTex.repeat.set(430, 430);
+    __m("15_var_ground__new_TMeshnew_TPlan");
     var ground = new T.Mesh(new T.PlaneGeometry(2400, 2400), new T.MeshStandardMaterial({
       color: new T.Color(LK.ground).multiplyScalar(1.22), map: gTex, roughness: 0.96, metalness: 0.02 }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -1.6; ground.receiveShadow = true; sc.add(ground);
 
+    __m("19_TRKbuildSstage_Slen");
     TRK.build(S.stage, S.len);
+    __m("20_var_TR__TRKinfo");
     var TR = TRK.info();
+    __m("21_var_flat__function_geo_mat__v");
     var flat = function (geo, mat) { var ms = new T.Mesh(geo, mat); sc.add(ms); return ms; };
 
+    __m("23_var_aTex__noiseTex9911__w_512");
     var aTex = noiseTex(9911, { w: 512, h: 256, base: "#8b8b8b", specks: 18000, lanes: true, streaks: 80 });
+    __m("24_var_aRough__noiseTex3355__w_2");
     var aRough = noiseTex(3355, { w: 256, h: 256, base: "#bababa", specks: 8000, lanes: true, streaks: 24 });
+    __m("25_var_roadMesh__flatTRKribbonHAL");
     var roadMesh = flat(TRK.ribbon(HALF, 0, 12), new T.MeshStandardMaterial({
       color: new T.Color(LK.road).multiplyScalar(2.35), map: aTex, roughnessMap: aRough,
       metalness: 0.22, roughness: 0.78 }));
     roadMesh.receiveShadow = true; roadMesh.name = "WOWROAD";
 
+    __m("30_function_kerbs");
     (function kerbs() {
       var step = 2.6, per = Math.ceil(TR.total / step);
       var im = new T.InstancedMesh(new T.BoxGeometry(0.46, 0.16, 2.38),
@@ -7398,6 +7412,7 @@ window.TRK = (function () {
       sc.add(im); sc.add(capIm);
     })();
 
+    __m("61_function_pavements");
     (function pavements() {
       var pTex = noiseTex(5150, { base: "#b4b4b4", specks: 9000, streaks: 0 });
       pTex.repeat.set(3, 60);
@@ -7411,6 +7426,7 @@ window.TRK = (function () {
       });
     })();
 
+    __m("74_function_guardrails");
     (function guardrails() {
       var railMat = new T.MeshStandardMaterial({ color: 0x7e8794, metalness: 0.72, roughness: 0.34 });
       [-1, 1].forEach(function (sg) {
@@ -7435,6 +7451,7 @@ window.TRK = (function () {
       posts.count = np; caps.count = np; sc.add(posts); sc.add(caps);
     })();
 
+    __m("98_function_lamps");
     (function lamps() {
       var step = 24, per = Math.ceil(TR.total / step), n = per * 2;
       var poles = new T.InstancedMesh(new T.CylinderGeometry(0.075, 0.115, 6.4, 8),
@@ -7467,6 +7484,7 @@ window.TRK = (function () {
       sc.add(poles); sc.add(arms); sc.add(heads); sc.add(pools);
     })();
 
+    __m("130_function_highwayGantries");
     (function highwayGantries() {
       var gantryCount = Math.max(3, Math.floor(S.len / 340));
       var steelM = new T.MeshStandardMaterial({ color: 0x242a35, metalness: 0.72, roughness: 0.36 });
@@ -7493,7 +7511,9 @@ window.TRK = (function () {
       }
     })();
 
+    __m("156_var_halo__sideFadeTexLKhaloL_6");
     var halo = sideFadeTex(LK.haloL, 64, 8);
+    __m("157_var_haloB__sideFadeTexLKhaloR");
     var haloB = sideFadeTex(LK.haloR, 64, 8);
     [-1, 1].forEach(function (sgn) {
       var colr = sgn < 0 ? LK.left : LK.right;
@@ -7506,13 +7526,21 @@ window.TRK = (function () {
       new T.MeshBasicMaterial({ map: sideFadeTex("rgba(180,220,255,0.4)", 64, 8), transparent: true,
         opacity: 0.22, blending: T.AdditiveBlending, depthWrite: false }));
 
+    __m("169_var_dashMat__new_TMeshBasicMat");
     var dashMat = new T.MeshBasicMaterial({ color: LK.dash, transparent: true, opacity: 0.88 });
+    __m("170_var_dashGeo__new_TPlaneGeometr");
     var dashGeo = new T.PlaneGeometry(0.18, 3.6);
+    __m("171_var_dashCap__Mathmin2400_Math");
     var dashCap = Math.min(2400, Math.ceil(TR.total / 9) * (LANES - 1) + 12);
+    __m("172_var_dashes__new_TInstancedMesh");
     var dashes = new T.InstancedMesh(dashGeo, dashMat, dashCap);
+    __m("173_var_studGeo__new_TBoxGeometry0");
     var studGeo = new T.BoxGeometry(0.14, 0.05, 0.18);
+    __m("174_var_studs__new_TInstancedMeshs");
     var studs = new T.InstancedMesh(studGeo, new T.MeshBasicMaterial({ color: 0xfff5d6 }), dashCap);
+    __m("175_scadddashes_scaddstuds_Sd");
     sc.add(dashes); sc.add(studs); S.dashes = dashes;
+    __m("176_var_m__new_TMatrix4_mFlat__n");
     var m = new T.Matrix4(), mFlat = new T.Matrix4().makeRotationX(-Math.PI / 2), dN = 0;
     for (var kk = 1; kk < LANES; kk++) {
       var lxk = -HALF + (2 * HALF / LANES) * kk;
@@ -7528,11 +7556,13 @@ window.TRK = (function () {
     }
     dashes.count = dN; studs.count = dN;
 
+    __m("191_var_sets");
     var sets = [
       { glow: "#ffd9a0", cool: "#9fd4ff", count: 68 },
       { glow: "#ffb877", cool: "#ffd6eb", count: 58 },
       { glow: "#ffe9c4", cool: "#8be0ff", count: 52 }
     ];
+    __m("196_var_roofCols__0xff9a4a_0xff6f5");
     var roofCols = [0xff9a4a, 0xff6f5a, 0x8be0ff];
     sets.forEach(function (st, si) {
       var ftex = facadeTex(st.glow, st.cool, 7717 + si * 991);
@@ -7621,10 +7651,14 @@ window.TRK = (function () {
       sc.add(podiums); sc.add(im); sc.add(tiers); sc.add(upperTiers); sc.add(roofs); sc.add(spires);
     });
 
+    __m("284_var_streakGeo__new_TPlaneGeome");
     var streakGeo = new T.PlaneGeometry(8.5, 0.055);
+    __m("285_var_streakMat__new_TMeshBasicM");
     var streakMat = new T.MeshBasicMaterial({ color: 0xffe8c8, transparent: true, opacity: 0.25,
       blending: T.AdditiveBlending, depthWrite: false });
+    __m("287_var_streaks__new_TInstancedMes");
     var streaks = new T.InstancedMesh(streakGeo, streakMat, 96);
+    __m("288_var_sm__new_TMatrix4");
     var sm = new T.Matrix4();
     for (i = 0; i < 96; i++) {
       var ss = i % 2 ? 1 : -1;
@@ -7634,10 +7668,13 @@ window.TRK = (function () {
       streaks.setMatrixAt(i, sm);
     }
     S.streakMat = streakMat;
+    __m("297_scaddstreaks");
     sc.add(streaks);
 
     /* Ultra-photorealistic highway lighting rig with soft shadows and solar halo */
+    __m("300_scaddnew_THemisphereLightLKhe");
     sc.add(new T.HemisphereLight(LK.hemiSky, LK.hemiGnd, LK.hemiInt));
+    __m("301_function_sunSprite");
     (function sunSprite() {
       var sd = new T.Mesh(new T.PlaneGeometry(48, 48),
         new T.MeshBasicMaterial({ map: radialTex("255,236,196"), transparent: true, opacity: 0.94,
@@ -7649,7 +7686,9 @@ window.TRK = (function () {
       glow.position.set(-38, 26, -434); glow.renderOrder = 1; sc.add(glow);
       S.sunSprite = sd;
     })();
+    __m("312_var_rim__new_TDirectionalLight");
     var rim = new T.DirectionalLight(LK.rimCol, LK.rimInt); rim.position.set(14, 6.0, -22); sc.add(rim);
+    __m("313_var_dl__new_TDirectionalLightL");
     var dl = new T.DirectionalLight(LK.sunCol, LK.sunInt); dl.position.set(-26, 9.5, 9); sc.add(dl);
     dl.castShadow = true;
     dl.shadow.mapSize.set(1024, 1024);
@@ -7658,6 +7697,7 @@ window.TRK = (function () {
     dl.shadow.camera.near = 1; dl.shadow.camera.far = 85;
     dl.shadow.bias = -0.0009;
     /* far cascade: a second, wider sun shadow for the buildings and trees down the road */
+    __m("321_var_dlFar__new_TDirectionalLig");
     var dlFar = new T.DirectionalLight(LK.sunCol, (LK.sunInt || 1) * 0.05);
     dl.intensity = (LK.sunInt || 1) * 0.86;
     dlFar.position.set(-46, 42, -30);
@@ -7667,6 +7707,7 @@ window.TRK = (function () {
     dlFar.shadow.camera.top = 95; dlFar.shadow.camera.bottom = -95;
     dlFar.shadow.camera.near = 1; dlFar.shadow.camera.far = 260;
     dlFar.shadow.bias = -0.0016;
+    __m("330_scadddlFar_scadddlFartarget");
     sc.add(dlFar); sc.add(dlFar.target);
     S.sunFar = dlFar;
     dl.shadow.bias = -0.0012;
@@ -7674,10 +7715,13 @@ window.TRK = (function () {
     dl.shadow.camera.updateProjectionMatrix();
     S.sun = dl;
     R.sunWanted = true;
+    __m("337_scadddltarget");
     sc.add(dl.target);
 
     S.hazards = []; S.pads = []; S.picks = []; S.coinData = []; S.coinMesh = null;
+    __m("340_var_dens__1_115_13_15_17");
     var dens = [1, 1.15, 1.3, 1.5, 1.7][Math.min(4, S.stage - 1)];
+    __m("341_var_count__Mathround15__dens");
     var count = Math.round(15 * dens);
     for (i = 0; i < count; i++) {
       var kind = ["barrier", "turbine", "spikes", "hammer"][i % 4];
@@ -7689,13 +7733,16 @@ window.TRK = (function () {
       sc.add(g); S.hazards.push(g);
     }
 
+    __m("352_var_chTex__chevronTex7dffb0");
     var chTex = chevronTex("#7dffb0");
+    __m("353_var_np__Mathround8__dens");
     var np = Math.round(8 * dens);
     [S.padDeck, S.padRim, S.padFace].forEach(function (m2) { if (m2 && m2.parent) m2.parent.remove(m2); });
     S.padDeck = new T.InstancedMesh(new T.BoxGeometry(3.3, 0.16, 6.9),
       new T.MeshStandardMaterial({ color: 0x141a2a, metalness: 0.22, roughness: 0.62 }), np);
     S.padRim = new T.InstancedMesh(new T.BoxGeometry(0.1, 0.08, 6.9),
       new T.MeshBasicMaterial({ color: 0x8dffb8 }), np * 2);
+    __m("359_var_padFaceGeo__new_TPlaneGeom");
     var padFaceGeo = new T.PlaneGeometry(3.0, 6.5); padFaceGeo.rotateX(-Math.PI / 2);
     S.padFace = new T.InstancedMesh(padFaceGeo,
       new T.MeshBasicMaterial({ map: chTex, color: 0x8dffb8, transparent: true, opacity: 1,
@@ -7713,8 +7760,11 @@ window.TRK = (function () {
     }
     syncPads();
 
+    __m("376_var_coinCount__30");
     var coinCount = 30;
+    __m("377_var_coinGeo__new_TCylinderGeom");
     var coinGeo = new T.CylinderGeometry(0.44, 0.44, 0.10, 20); coinGeo.rotateX(Math.PI / 2);
+    __m("378_var_coinTex__function");
     var coinTex = (function () {
       var c = document.createElement("canvas"); c.width = c.height = 128;
       var g = c.getContext("2d");
@@ -7728,10 +7778,14 @@ window.TRK = (function () {
       g.fillText("W", 64, 68);
       var t = new T.CanvasTexture(c); t.needsUpdate = true; return t;
     })();
+    __m("391_var_coinSide__new_TMeshStandar");
     var coinSide = new T.MeshStandardMaterial({ color: 0xd9a02a, metalness: 0.45, roughness: 0.40 });
+    __m("392_var_coinFace__new_TMeshStandar");
     var coinFace = new T.MeshStandardMaterial({ map: coinTex, metalness: 0.35, roughness: 0.42, emissive: 0x5a3a00, emissiveIntensity: 0.10 });
+    __m("393_var_coinMesh__new_TInstancedMe");
     var coinMesh = new T.InstancedMesh(coinGeo, [coinSide, coinFace, coinFace], coinCount);
     S.coinMesh = coinMesh; S.coinData = [];
+    __m("395_var_cm__new_TMatrix4");
     var cm = new T.Matrix4();
     for (i = 0; i < coinCount; i++) {
       var cx = i < 5 ? laneX(1) : laneX(Math.floor(r() * LANES));
@@ -7739,10 +7793,13 @@ window.TRK = (function () {
       cm.identity(); cm.setPosition(cx, 1.0, cz); coinMesh.setMatrixAt(i, cm);
       S.coinData.push({ x: cx, z: cz, rd: -cz, got: false, i: i });
     }
+    __m("402_scaddcoinMesh");
     sc.add(coinMesh);
+    __m("403_var_coinShadow__new_TInstanced");
     var coinShadow = new T.InstancedMesh(new T.PlaneGeometry(2.0, 2.0),
       new T.MeshBasicMaterial({ map: radialTex("0,0,0"), transparent: true, opacity: 0.44, depthWrite: false }), coinCount);
     coinShadow.frustumCulled = false;
+    __m("406_var_zm0__new_TMatrix4_zm0mak");
     var zm0 = new T.Matrix4(); zm0.makeScale(0, 0, 0);
     for (i = 0; i < coinCount; i++) coinShadow.setMatrixAt(i, zm0);
     coinShadow.instanceMatrix.needsUpdate = true;
@@ -7760,6 +7817,7 @@ window.TRK = (function () {
       sc.add(pgl); pk.userData.glow = pgl;
     }
 
+    __m("423_function_buildFinish");
     (function buildFinish() {
       var fp = TRK.world(S.len, 0);
       var grp = new T.Group();
@@ -7802,6 +7860,8 @@ window.TRK = (function () {
       lit2.position.set(0, 7.34, 0.55); grp.add(lit2);
     })();
     try { gfxWorld(sc); } catch (e) { window.__gfxWorldErr = String(e && e.message || e); }
+    __m("end");
+    if (window.__secs) { window.__secs.sort(function(a,b){return b[1]-a[1];}); window.__secsTop = window.__secs.slice(0,12); }
   }
 
 /* ===== WOW GFX PASS 2.0 =====
@@ -7846,6 +7906,12 @@ var GFX = window.GFX = {
     }
     if (R.worldCache && R.worldCache.kids.length) {
       for (i = 0; i < R.worldCache.kids.length; i++) { try { disposeTree(R.worldCache.kids[i]); } catch (e) {} }
+    }
+    /* A miss on the race path means the menu and the race disagree about the stage, and the freeze is
+       silently back. Fail loudly where a test can see it, never in front of the player. */
+    if (!S.menu && R.worldCache && R.worldCache.stage !== S.stage) {
+      window.__wc.miss = true;
+      try { console.error("WOW world-cache miss: cached stage " + R.worldCache.stage + ", race stage " + S.stage); } catch (e) {}
     }
     R.worldCache = null;
     window.__wc.builds++;
