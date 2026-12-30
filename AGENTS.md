@@ -73,3 +73,29 @@ The 2.1.27 baseline of the exact live bundle is `baseline-2.1.27.html` in the re
 This is a rule, not a suggestion. The shipped `index.html` is never hand-edited again: change a part,
 run `python3 build.py`, and ship what it prints. If a fix has to be made and the build cannot produce the
 same bytes, the build wins and the fix goes into a part.
+
+## What we measured, so nobody chases it again
+
+These numbers are the ones we trust, taken with counters and synchronous timers rather than wall clock:
+
+- `buildWorld` is 168 ms in total. The biggest sections are the ground plane at 25 ms and the road
+ roughness texture at 21 ms. It is not slow and it is not the freeze.
+- A race start is 135 ms of main thread: buildWorld 115 ms the first time and 0 when the world cache
+ hits, the player car 4 ms, the traffic loop 9 ms.
+- `renderer.compile` over the whole scene is 35 ms.
+- Per frame at tier 0: the game's own update is 0.19 ms, the render path 4.7 ms, 295 draw calls,
+ 549k triangles, 4 lights, 227 materials, 70 textures, 54 to 75 shader programs.
+- The 3.8 second long task we once saw at race start was shader compilation and texture upload on the
+ first draw, not the world build. Do not go looking for it in buildWorld again.
+
+**Wall-clock time-to-first-frame on the cloud browser is not a usable metric.** The same measurement
+read 379 ms on a fresh tab and 14,738 ms on a tab that had been loaded a dozen times. The tab degrades
+with use. If a number moves 40x while the code did not change, suspect the browser before the game.
+
+**Confirm a 404 with a direct GET, never with an extracted page.** After a commit, both
+raw.githubusercontent and GitHub Pages can serve a stale copy for a minute or more. We deleted a file
+that was already deleted and nearly chased a commit that had already landed, twice in one day.
+
+**GitHub's upload-to-new-branch flow is unreliable** in this browser. Commit source straight to main:
+source ahead of the shipped bundle changes nothing for a player, because build.py is the only way the
+page gets built and the live page only moves when index.html is rebuilt and pushed.

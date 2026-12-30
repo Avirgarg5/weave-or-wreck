@@ -1,3 +1,14 @@
+## 2.1.28 - 30 Dec 2026
+
+- Starting a race no longer rebuilds the world. The built world is cached per stage and reused, so the
+ menu's world is handed straight to the race when the stage matches, and a race start costs 135 ms of
+ main thread instead of a fresh build. Only one stage is held at a time, the cached world is disposed
+ before a different stage is built, and the entry is written only after a build finishes, so a
+ half-built world can never be served. A stage mismatch on the race path now fails loudly in the
+ console instead of silently rebuilding and looking fine.
+- index md5 00f28342f1e3d1cbc648a75ad136964a, 1,564,468 bytes. APK versionCode 32, versionName 2.1.28,
+ 6,657,492 bytes, md5 80ddcf4c679a7ac8a580800a2fa0235a, same release key.
+
 ## 2.1.27 - 29 Dec 2026
 
 - Skyline podiums are lit buildings instead of black slabs. The podium under every tower was a flat
