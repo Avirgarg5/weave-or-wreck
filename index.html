@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.30";window.RACE_BUILD_DATE="2026-12-31";</script>
+<script>window.RACE_BUILD="2.1.31";window.RACE_BUILD_DATE="2026-12-31";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -7302,31 +7302,63 @@ window.TRK = (function () {
     return t;
   }
 
+  /* Night facades. One canvas per building seed, so the grid, the floor height and the lit
+     pattern can differ building to building instead of every tower wearing the same wallpaper.
+     Edges darken towards the corners so a plain box still reads as a solid with depth. */
   function facadeTex(glow, coolGlow, seed) {
-    var c = document.createElement("canvas"); c.width = 128; c.height = 256;
-    var x = c.getContext("2d"), r = rng(seed || 7717), fy, fx;
-    x.fillStyle = "#0e1118"; x.fillRect(0, 0, 128, 256);
-    for (fy = 0; fy < 256; fy += 12) {
-      var isMech = (fy % 72 === 0 && fy > 0);
-      x.fillStyle = "rgba(0,0,0,0.72)"; x.fillRect(0, fy + 9, 128, 3);
-      if (isMech) {
-        x.fillStyle = "#171c26"; x.fillRect(0, fy + 1, 128, 8);
-        continue;
-      }
-      var floorLit = 0.25 + r() * 0.55;
-      for (fx = 3; fx < 125; fx += 10) {
-        if (r() > floorLit) {
-          x.fillStyle = "#141a24"; x.fillRect(fx, fy + 1, 7, 7);
-          continue;
-        }
-        x.globalAlpha = 0.26 + r() * 0.65;
+    var W = 256, H = 512;
+    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var x = c.getContext("2d"), r = rng(seed || 7717);
+    x.fillStyle = "#0b0e14"; x.fillRect(0, 0, W, H);
+
+    var floorH = 22 + Math.floor(r() * 10);          /* 22-31 px per storey */
+    var pitch = 16 + Math.floor(r() * 10);           /* window column pitch */
+    var winW = Math.max(8, pitch - 7 - Math.floor(r() * 4));
+    var winH = Math.max(9, floorH - 9);
+    var litBand = Math.floor(r() * 6);               /* one floor of the six is fully lit */
+    var darkBand = Math.floor(r() * 6);
+    var fy, fx, row = 0;
+
+    for (fy = 0; fy + floorH <= H; fy += floorH, row++) {
+      /* slab: dark shadow line with a lit edge above it */
+      x.fillStyle = "#080a10"; x.fillRect(0, fy + floorH - 5, W, 5);
+      x.fillStyle = "rgba(190,205,230,0.07)"; x.fillRect(0, fy + floorH - 6, W, 1);
+
+      if (row % 6 === darkBand) continue;            /* a dead floor */
+      var allLit = row % 6 === litBand;
+      var floorLit = 0.20 + r() * 0.50;
+      for (fx = 4; fx + winW < W; fx += pitch) {
+        var lit = allLit || r() < floorLit;
+        if (!lit) { x.fillStyle = "#10141c"; x.fillRect(fx, fy + 4, winW, winH); continue; }
+        x.globalAlpha = allLit ? 0.55 + r() * 0.4 : 0.22 + r() * 0.62;
         x.fillStyle = r() < 0.72 ? glow : coolGlow;
-        x.fillRect(fx, fy + 1, 7, 7);
+        x.fillRect(fx, fy + 4, winW, winH);
         x.globalAlpha = 1;
+        /* the sill catches a little light */
+        x.fillStyle = "rgba(255,240,210,0.10)"; x.fillRect(fx, fy + 4 + winH, winW, 1);
       }
+      /* structural pier between columns */
+      x.fillStyle = "rgba(6,8,12,0.55)";
+      for (fx = 0; fx < W; fx += pitch) x.fillRect(fx, fy, 3, floorH - 5);
     }
-    x.fillStyle = "rgba(210,225,245,0.08)";
-    for (fx = 0; fx < 128; fx += 10) x.fillRect(fx, 0, 1.5, 256);
+
+    /* vertical piers running the whole height */
+    x.fillStyle = "rgba(8,10,15,0.42)";
+    for (fx = Math.floor(r() * 8); fx < W; fx += 48 + Math.floor(r() * 26)) x.fillRect(fx, 0, 5, H);
+
+    /* top-down shading and darker side edges: this is what stops a flat box reading as a card */
+    var g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "rgba(4,6,10,0.55)");
+    g.addColorStop(0.45, "rgba(4,6,10,0.0)");
+    g.addColorStop(1, "rgba(4,6,10,0.25)");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    var gl = x.createLinearGradient(0, 0, 26, 0);
+    gl.addColorStop(0, "rgba(3,4,8,0.62)"); gl.addColorStop(1, "rgba(3,4,8,0)");
+    x.fillStyle = gl; x.fillRect(0, 0, 26, H);
+    var gr = x.createLinearGradient(W, 0, W - 26, 0);
+    gr.addColorStop(0, "rgba(3,4,8,0.62)"); gr.addColorStop(1, "rgba(3,4,8,0)");
+    x.fillStyle = gr; x.fillRect(W - 26, 0, 26, H);
+
     var t = new T.CanvasTexture(c);
     t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipMapLinearFilter;
     t.wrapS = t.wrapT = T.RepeatWrapping;
