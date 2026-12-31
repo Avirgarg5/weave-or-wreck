@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.29";window.RACE_BUILD_DATE="2026-12-31";</script>
+<script>window.RACE_BUILD="2.1.30";window.RACE_BUILD_DATE="2026-12-31";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -9643,10 +9643,9 @@ function gfxSunScreen(renderer, cam) {
   /* Merge the static parts of a car into one mesh per material. Wheels, exhaust flames,
      the ground glow and the contact shadow stay separate because they animate or need their
      own blending. Anything that fails to merge is left exactly as it was. */
-  /* three's mergeGeometries refuses a geometry whose attributes are interleaved, which is how
-     several of the exported car GLBs store normals. Nothing is merged when that happens, so the
-     parts silently stay separate and the draw-call saving is lost. Copy each interleaved
-     attribute into a plain BufferAttribute first. */
+  /* three's mergeGeometries refuses interleaved attributes, which is how several exported car
+     GLBs store normals. Nothing merged when that happened, so copy each one into a plain
+     BufferAttribute first. */
   function deinterleave(g) {
     var names = Object.keys(g.attributes || {}), out = g, i;
     for (i = 0; i < names.length; i++) {
@@ -10676,7 +10675,7 @@ function gfxSunScreen(renderer, cam) {
 
 
     if (S.onHud) S.onHud({
-      speed: S.speed * 3.6, rank: S.rank, total: S.cars.length + 1, dist: S.dist, len: S.len,
+      speed: S.speed * 3.6, started: !!S.started, rank: S.rank, total: S.cars.length + 1, dist: S.dist, len: S.len,
       prog: Math.min(1, S.dist / S.len), nitro: (S.nitroCharges || 0) > 0 || S.nitroT > 0,
       charges: S.nitroCharges || 0, shield: S.shieldT > 0, coins: S.coins,
       shieldOnce: S.shieldOnce > 0, slow: S.slowT > 0, coinMul: S.coinMul || 1,
@@ -13975,7 +13974,9 @@ window.RACE3D = {
     }
     var a = document.getElementById("rlap"), b = document.getElementById("rpos"), c = document.getElementById("rspeed");
     if (a) a.textContent = "P" + d.rank + "/" + d.total;
-    if (b) b.textContent = Math.round(d.speed) + " KM/H";
+    /* a race starts the moment the player first touches a control, so until then the speed
+       slot carries the one instruction a new player needs instead of a truthful zero. */
+    if (b) b.textContent = d.started ? Math.round(d.speed) + " KM/H" : "HOLD TO GO";
     if (c) c.textContent = (d.nitro ? "NITRO" : "NO NITRO") + (d.shield ? " \u00b7 SHIELD" : "");
     var ex = document.getElementById("rextra");
     if (ex) {

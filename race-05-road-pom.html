@@ -8,7 +8,7 @@ function gfxPom(mat, heightTex) {
     sh.uniforms.uPomScale = { value: 0.035 };
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform sampler2D uHeightMap;\nuniform float uPomScale;\nvec2 pomUv(vec2 uv, vec3 vDir){\n  float scale = uPomScale;\n  vec2 dir = normalize(vDir.xy + vec2(0.0001));\n  float steps = 8.0;\n  vec2 inc = dir * scale / steps;\n  float h = texture2D(uHeightMap, uv).r;\n  float cur = 0.0;\n  vec2 uvp = uv;\n  for(float i=0.0;i<8.0;i+=1.0){\n    cur += 1.0/steps;\n    uvp -= inc;\n    float hh = texture2D(uHeightMap, uvp).r;\n    if(hh > cur){ break; }\n  }\n  return uvp;\n}\n")
-      .replace("#include <map_fragment>", "vec2 _puv = pomUv(vUv, normalize(vViewPosition));\n#include <map_fragment>\nfloat _rl = dot(diffuseColor.rgb, vec3(0.299,0.587,0.114));\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(_rl), 0.20) * 0.82;")
+      .replace("#include <map_fragment>", "#ifdef USE_MAP\nvec2 _puv = pomUv(vMapUv, normalize(vViewPosition));\n#endif\n#include <map_fragment>\nfloat _rl = dot(diffuseColor.rgb, vec3(0.299,0.587,0.114));\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(_rl), 0.20) * 0.82;")
       .replace("texture2D( map, vUv )", "texture2D( map, _puv )")
       .replace("texture2D( map, vMapUv )", "texture2D( map, _puv )");
   };

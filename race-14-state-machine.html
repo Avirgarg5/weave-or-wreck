@@ -666,7 +666,7 @@
 
 
     if (S.onHud) S.onHud({
-      speed: S.speed * 3.6, rank: S.rank, total: S.cars.length + 1, dist: S.dist, len: S.len,
+      speed: S.speed * 3.6, started: !!S.started, rank: S.rank, total: S.cars.length + 1, dist: S.dist, len: S.len,
       prog: Math.min(1, S.dist / S.len), nitro: (S.nitroCharges || 0) > 0 || S.nitroT > 0,
       charges: S.nitroCharges || 0, shield: S.shieldT > 0, coins: S.coins,
       shieldOnce: S.shieldOnce > 0, slow: S.slowT > 0, coinMul: S.coinMul || 1,

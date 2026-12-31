@@ -14,7 +14,9 @@ OUT = os.path.join(ROOT, "index.html")
 
 def build():
     with open(os.path.join(ROOT, "manifest.txt"), encoding="utf-8") as f:
-        parts = [l.strip() for l in f if l.strip() and not l.startswith("#")]
+        # manifest lines carry a trailing "# src/<folder>/" note; keep only the filename
+        parts = [l.split("#")[0].strip() for l in f]
+        parts = [p for p in parts if p]
     chunks = []
     for p in parts:
         full = os.path.join(ROOT, p)

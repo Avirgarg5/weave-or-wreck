@@ -195,6 +195,22 @@
   /* Merge the static parts of a car into one mesh per material. Wheels, exhaust flames,
      the ground glow and the contact shadow stay separate because they animate or need their
      own blending. Anything that fails to merge is left exactly as it was. */
+  /* three's mergeGeometries refuses interleaved attributes, which is how several exported car
+     GLBs store normals. Nothing merged when that happened, so copy each one into a plain
+     BufferAttribute first. */
+  function deinterleave(g) {
+    var names = Object.keys(g.attributes || {}), out = g, i;
+    for (i = 0; i < names.length; i++) {
+      var a = out.attributes[names[i]];
+      if (!a || !a.isInterleavedBufferAttribute) continue;
+      if (out === g) out = g.clone();
+      var n = a.count, is = a.itemSize, arr = new Float32Array(n * is), k, c;
+      for (k = 0; k < n; k++) for (c = 0; c < is; c++) arr[k * is + c] = a.getComponent(k, c);
+      out.setAttribute(names[i], new T.BufferAttribute(arr, is, !!a.normalized));
+    }
+    return out;
+  }
+
   function mergeCarParts(root) {
     var MG = (window.__BGU && window.__BGU.mergeGeometries) || T.mergeGeometries;
     if (!root || !MG) return 0;
@@ -221,7 +237,7 @@
         grp.list.forEach(function (o) {
           o.updateMatrixWorld(true);
           var mm = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-          var gg = o.geometry.clone();
+          var gg = deinterleave(o.geometry);
           gg.applyMatrix4(mm);
           geos.push(gg);
         });
