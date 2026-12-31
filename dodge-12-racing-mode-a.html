@@ -310,6 +310,8 @@
     /* a race starts the moment the player first touches a control, so until then the speed
        slot carries the one instruction a new player needs instead of a truthful zero. */
     if (b) b.textContent = d.started ? Math.round(d.speed) + " KM/H" : "HOLD TO GO";
+    /* the engine used to sit at a fixed drone through a whole race - nothing drove it here */
+    if (Snd && Snd.enginePower) Snd.enginePower(Math.min(1, (d.speed || 0) / 260));
     if (c) c.textContent = (d.nitro ? "NITRO" : "NO NITRO") + (d.shield ? " \u00b7 SHIELD" : "");
     var ex = document.getElementById("rextra");
     if (ex) {

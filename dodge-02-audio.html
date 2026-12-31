@@ -74,14 +74,29 @@
         o1.connect(f); o2.connect(f); f.connect(g); g.connect(master);
         o1.start(); o2.start();
         g.gain.setTargetAtTime(0.05, now(), 0.25);
-        engine = { o1: o1, o2: o2, f: f, g: g };
+        /* tyres and wind sit above the engine, so the engine is felt rather than heard.
+           A looping slice of the same noise buffer, band-limited and quiet. */
+        var wsrc = null, wf = null, wg = null;
+        try {
+          wsrc = ac.createBufferSource();
+          var wn = Math.floor(ac.sampleRate * 2);
+          var wb = ac.createBuffer(1, wn, ac.sampleRate);
+          var wd = wb.getChannelData(0), wi, last = 0;
+          for (wi = 0; wi < wn; wi++) { last = (last + (rnd() * 2 - 1) * 0.06) * 0.985; wd[wi] = last; }
+          wsrc.buffer = wb; wsrc.loop = true;
+          wf = ac.createBiquadFilter(); wf.type = "bandpass"; wf.frequency.value = 700; wf.Q.value = 0.7;
+          wg = ac.createGain(); wg.gain.value = 0.0001;
+          wsrc.connect(wf); wf.connect(wg); wg.connect(master); wsrc.start();
+        } catch (we) { wsrc = null; }
+        engine = { o1: o1, o2: o2, f: f, g: g, wsrc: wsrc, wf: wf, wg: wg };
       },
       stopEngine: function () {
         if (!engine || !ac) { engine = null; return; }
         var e = engine; engine = null;
         try {
           e.g.gain.setTargetAtTime(0.0001, now(), 0.06);
-          setTimeout(function () { try { e.o1.stop(); e.o2.stop(); } catch (x) {} }, 320);
+          if (e.wg) { try { e.wg.gain.setTargetAtTime(0.0001, now(), 0.08); } catch (x) {} }
+          setTimeout(function () { try { e.o1.stop(); e.o2.stop(); } catch (x) {} try { if (e.wsrc) e.wsrc.stop(); } catch (x) {} }, 320);
         } catch (x) {}
       },
       enginePower: function (p) {
@@ -91,6 +106,12 @@
         engine.o1.frequency.setTargetAtTime(f, now(), 0.09);
         engine.o2.frequency.setTargetAtTime(f * 1.49, now(), 0.09);
         engine.f.frequency.setTargetAtTime(230 + p * 820, now(), 0.12);
+        if (engine.wg) {
+          engine.wg.gain.setTargetAtTime(0.018 + p * 0.045, now(), 0.15);
+          engine.wf.frequency.setTargetAtTime(520 + p * 1750, now(), 0.15);
+        }
+        /* the engine drops back as speed builds so the tyres and wind lead the mix */
+        engine.g.gain.setTargetAtTime(0.052 - p * 0.016, now(), 0.2);
       },
       whoosh: function (combo) { noise(0.26, 0.16, 1400 + combo * 140, 320, 2.2); },
       crash: function () {
