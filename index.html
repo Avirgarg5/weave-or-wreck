@@ -6923,7 +6923,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.31";window.RACE_BUILD_DATE="2026-12-31";</script>
+<script>window.RACE_BUILD="2.1.33";window.RACE_BUILD_DATE="2026-12-31";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -7369,6 +7369,34 @@ window.TRK = (function () {
   }
 
   /* ---------- race world builder: ultra-photorealistic track, skyline depth, lighting, and soft shadows ---------- */
+  /* Large-scale ground mottle. Blobs are drawn nine times, wrapped, so the 60 m tile has no seam. */
+  function groundMottle() {
+    if (GFX.tex.gmottle) return GFX.tex.gmottle;
+    var n = 256, c = document.createElement("canvas");
+    c.width = n; c.height = n;
+    var g = c.getContext("2d"), r = rng(5150), i, dx, dy;
+    g.fillStyle = "#8a8a8a"; g.fillRect(0, 0, n, n);
+    for (i = 0; i < 80; i++) {
+      var x0 = r() * n, y0 = r() * n, rad = 16 + r() * 74;
+      var a = 0.05 + r() * 0.20, dark = r() < 0.55;
+      for (dx = -1; dx <= 1; dx++) for (dy = -1; dy <= 1; dy++) {
+        var gx = x0 + dx * n, gy = y0 + dy * n;
+        var grd = g.createRadialGradient(gx, gy, 0, gx, gy, rad);
+        grd.addColorStop(0, (dark ? "rgba(38,36,32," : "rgba(202,198,190,") + a.toFixed(3) + ")");
+        grd.addColorStop(1, (dark ? "rgba(38,36,32,0)" : "rgba(202,198,190,0)"));
+        g.fillStyle = grd; g.beginPath(); g.arc(gx, gy, rad, 0, 6.2832); g.fill();
+      }
+    }
+    for (i = 0; i < 3600; i++) {
+      g.fillStyle = r() < 0.5 ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.04)";
+      g.fillRect(r() * n, r() * n, 1.6, 1.6);
+    }
+    var t = new T.CanvasTexture(c);
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
+    GFX.tex.gmottle = t;
+    return t;
+  }
+
   function buildWorld() {
     var sc = R.scene, i, r = rng(99173);
     while (sc.children.length) { var c = sc.children.pop(); disposeTree(c); }
@@ -7384,8 +7412,28 @@ window.TRK = (function () {
 
     var gTex = noiseTex(777, { base: "#9c9c9c", specks: 16000, streaks: 0 });
     gTex.repeat.set(430, 430);
-    var ground = new T.Mesh(new T.PlaneGeometry(2400, 2400), new T.MeshStandardMaterial({
-      color: new T.Color(LK.ground).multiplyScalar(1.22), map: gTex, roughness: 0.96, metalness: 0.02 }));
+    /* One tile of the grain above is 5.6 m, so on its own the verge is a single flat value by
+       30 m out. The mottle below is the same idea at 60 m a tile: broad dry and damp patches
+       and a slow tonal drift, plus roughness that follows it so the sun breaks across it. */
+    var gMot = groundMottle();
+    var gMat = new T.MeshStandardMaterial({
+      color: new T.Color(LK.ground).multiplyScalar(1.04), map: gTex, roughness: 0.96, metalness: 0.02 });
+    gMat.onBeforeCompile = function (sh) {
+      sh.uniforms.uMottle = { value: gMot };
+      sh.uniforms.uMotScale = { value: 26 / 430 };
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform sampler2D uMottle;\nuniform float uMotScale;")
+        .replace("#include <map_fragment>",
+          "#include <map_fragment>\n" +
+          "vec3 _mot = texture2D(uMottle, vMapUv * uMotScale).rgb;\n" +
+          "float _motL = dot(_mot, vec3(0.3333));\n" +
+          "diffuseColor.rgb *= mix(vec3(1.0), vec3(_motL * 2.15 + 0.06), 0.82);")
+        .replace("#include <roughnessmap_fragment>",
+          "#include <roughnessmap_fragment>\n" +
+          "roughnessFactor = clamp(roughnessFactor * (0.70 + _motL * 0.95), 0.22, 1.0);");
+    };
+    gMat.customProgramCacheKey = function () { return "gfxGroundMottle"; };
+    var ground = new T.Mesh(new T.PlaneGeometry(2400, 2400), gMat);
     ground.rotation.x = -Math.PI / 2; ground.position.y = -1.6; ground.receiveShadow = true; sc.add(ground);
 
     TRK.build(S.stage, S.len);
