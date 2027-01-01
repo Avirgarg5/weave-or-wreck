@@ -876,7 +876,7 @@
     ctx.fillStyle = "rgba(0,0,0,0.42)";
     ctx.beginPath(); ctx.ellipse(0, pch * 0.42, pcw * 0.62, pcw * 0.20, 0, 0, 6.283); ctx.fill();
     if (me.bike) drawBike(pcw * 0.82, pch, vehById(me.veh) || vehicle(), { a: me.colA, b: me.colB });
-    else drawCarBody(0, 0, pcw, pch, me.colA, me.colB, { player: true });
+    else drawCarBody(0, 0, pcw, pch, me.colA, me.colB, { player: true, livery: liveryOf(vehicle()), accent: vehTrim(vehicle()) });
     if (RC.invuln > 0) {
       ctx.globalAlpha = 0.18 + 0.42 * Math.abs(Math.sin(RC.t * 15));
       ctx.fillStyle = "#ffffff";

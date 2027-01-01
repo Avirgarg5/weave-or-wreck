@@ -143,8 +143,9 @@
   }
   function vehCol(v) {
     var c = (SAVE.colors && SAVE.colors[v.id]) || null;
-    if (!c) return { a: v.a, b: v.b };
-    return { a: c, b: shade(c, 0.45) };
+    var t = vehTrim(v);
+    if (!c) return { a: v.a, b: v.b, t: t };
+    return { a: c, b: shade(c, 0.45), t: t };
   }
 
   var SAVE = {

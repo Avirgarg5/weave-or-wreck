@@ -194,11 +194,26 @@
     ctx.fillStyle = bg;
     roundRect(x, y, w, h, r); ctx.fill();
 
+    /* accent pass: the same second paint the 3D car carries - accent roof and rocker, clipped to the
+       body silhouette so it never spills. Cheap: a handful of fills, no per-frame work. */
+    var accent = opts.accent || null;
+    if (accent) {
+      ctx.save();
+      roundRect(x, y, w, h, r); ctx.clip();
+      ctx.fillStyle = accent;
+      roundRect(x + w * 0.17, y + h * 0.40, w * 0.66, h * 0.18, r * 0.45); ctx.fill();
+      ctx.fillRect(x + w * 0.02, y + h * 0.88, w * 0.96, h * 0.12);
+      if (opts.livery === 3) {
+        roundRect(x + w * 0.20, y + h * 0.10, w * 0.60, h * 0.16, r * 0.4); ctx.fill();
+      }
+      ctx.restore();
+    }
+
     /* design pass: painted inside the body silhouette so it never spills */
     if (opts.livery) {
       ctx.save();
       roundRect(x, y, w, h, r); ctx.clip();
-      var ink = stripeInk(a);
+      var ink = accent || stripeInk(a);
       ctx.fillStyle = ink;
       if (opts.livery === 1) {
         var sw = w * 0.075;
@@ -210,10 +225,10 @@
         ctx.lineTo(x + w, y + h * 0.46); ctx.lineTo(x, y + h * 0.56);
         ctx.closePath(); ctx.fill();
       } else if (opts.livery === 3) {
-        var cx2 = x + w * 0.5, cy2 = y + h * 0.30, rr2 = Math.min(w, h) * 0.15;
-        ctx.beginPath(); ctx.arc(cx2, cy2, rr2, 0, 6.2832); ctx.fill();
-        ctx.fillStyle = bg;
-        ctx.beginPath(); ctx.arc(cx2, cy2, rr2 * 0.55, 0, 6.2832); ctx.fill();
+        /* ROOF in the 3D car: the accent roof is drawn in the accent pass above, plus a bonnet panel,
+           so this option reads the same on the flat car as it does on the model */
+        ctx.fillStyle = ink;
+        roundRect(x + w * 0.20, y + h * 0.10, w * 0.60, h * 0.16, r * 0.4); ctx.fill();
       }
       ctx.restore();
     }
@@ -520,7 +535,7 @@
 
     if (G.invuln > 0) ctx.globalAlpha = 0.55 + 0.35 * Math.abs(Math.sin(performance.now() / 70));
     if (sk.type === "bike") drawBike(w, h, sk, vehCol(sk));
-    else { var vc = vehCol(sk); drawCarBody(0, 0, w, h, vc.a, vc.b, { player: true }); }
+    else { var vc = vehCol(sk); drawCarBody(0, 0, w, h, vc.a, vc.b, { player: true, livery: liveryOf(sk), accent: vc.t }); }
     drawChar(w, h, currentChar(), sk.type);
     ctx.globalAlpha = 1;
 

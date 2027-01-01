@@ -1,3 +1,10 @@
+## 2.1.38 - 1 Jan 2027
+
+- The dodging mode car carries the same paint as the garage and race car. The 2D painter now draws the
+ accent roof and rocker, and paints the design in the accent colour instead of a fixed ink, so the flat
+ car matches the equipped car. The ROOF design draws the accent roof plus a bonnet panel on the flat
+ car. Traffic is unchanged (no accent). A handful of fills inside the existing clip, no per-frame work.
+
 ## 2.1.37 - 1 Jan 2027
 
 - The garage PAINT tab is three identical rows - COLOUR, ACCENT, DESIGN - each a label over one
