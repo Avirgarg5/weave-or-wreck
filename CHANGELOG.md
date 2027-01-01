@@ -1,3 +1,9 @@
+## 2.1.37 - 1 Jan 2027
+
+- The garage PAINT tab is three identical rows - COLOUR, ACCENT, DESIGN - each a label over one
+ horizontally scrolling strip of 38 px swatches. The accent row no longer wraps under the colour rows
+ and no longer pushes DESIGN out of place, in portrait or landscape.
+
 ## 2.1.36 - 1 Jan 2027
 
 - Cars are two-tone and the paint finally reads as the colour you picked. The paint was running at

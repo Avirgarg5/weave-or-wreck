@@ -167,13 +167,14 @@
   .guprow i{font-style:normal;color:#7f96b8;}
   .guprow.max i{color:var(--lime);}
   .gupnote{margin-top:3px;font-size:8.5px;letter-spacing:.10em;line-height:1.4;color:#7f96b8;font-weight:800;}
-  #gpalwrap{display:block;}
-  #gdesigns{display:flex;align-items:center;gap:8px;margin-top:6px;}
-  #glpal{display:flex;gap:5px;}
-  #gtrims{display:flex;align-items:center;gap:8px;margin-top:6px;}
-  #gtrim{display:flex;gap:5px;flex-wrap:wrap;}
-  .gswp2{min-width:34px;min-height:34px;border-radius:10px;}
-  #gcpal .gsw{min-width:34px;min-height:34px;border-radius:10px;}
+  /* the paint tab is three identical rows: a label, then one horizontally scrolling strip of swatches.
+     Every row behaves the same in portrait and landscape, so nothing wraps under anything else. */
+  #gpalwrap{display:flex;flex-direction:column;gap:6px;}
+  #gdesigns,#gtrims{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;margin:0;}
+  #glpal,#gtrim{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;width:100%;padding-bottom:2px;}
+  #glpal::-webkit-scrollbar,#gtrim::-webkit-scrollbar{display:none;}
+  .gswp2{min-width:38px;min-height:38px;border-radius:10px;flex:0 0 auto;}
+  #gcpal .gsw{min-width:38px;min-height:38px;border-radius:10px;flex:0 0 auto;}
   .gswp{font-size:11px;font-weight:900;color:#eaf2ff;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;flex:0 0 auto;}
   .gstat{margin-bottom:5px;}
   .gstat span{display:block;font-size:9px;letter-spacing:.14em;color:#8fa6c8;font-weight:800;margin-bottom:2px;}
@@ -198,10 +199,11 @@
   .crow button.own{background:rgba(255,255,255,.10);color:#9fb4d8;}
   .crow button.eq{background:rgba(var(--lime-rgb),.18);color:var(--lime);}
   .crow button:disabled{opacity:.45;cursor:default;}
-  #gcolors{display:flex;align-items:center;gap:8px;margin:8px 0 10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.10);}
+  #gcolors{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:0;padding-top:8px;border-top:1px solid rgba(255,255,255,.10);width:100%;}
   .gclbl{font-size:9px;letter-spacing:.18em;color:#7f96b8;font-weight:800;}
-  #gcpal{display:grid;grid-template-columns:repeat(auto-fit,44px);gap:6px;justify-content:flex-start;width:100%;}
-  #gcolors,#gdesigns{flex-direction:column;align-items:flex-start;gap:5px;width:100%;}
+  #gcpal{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;width:100%;padding-bottom:2px;}
+  #gcpal::-webkit-scrollbar{display:none;}
+  #gcolors,#gdesigns,#gtrims{flex-direction:column;align-items:flex-start;gap:5px;width:100%;}
   .gswp{background:rgba(16,30,50,.94);border-color:rgba(120,200,255,.42);color:transparent;font-size:0;}
   #glpal .gswp[data-lv="1"]{background-image:repeating-linear-gradient(90deg,rgba(159,232,255,.9) 0 4px,transparent 4px 10px);}
   #glpal .gswp[data-lv="2"]{background-image:linear-gradient(135deg,rgba(159,232,255,.9) 0 42%,transparent 42% 100%);}
@@ -360,7 +362,7 @@
     .gtabs{grid-area:2/2/3/3;margin:0 0 6px;}
     #gscroll{grid-area:3/2/4/3;}
     #gcolors{grid-area:4/1/5/2;margin-top:8px;}
-    #gpalwrap{grid-area:4/1/5/2;margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;}
+    #gpalwrap{grid-area:4/1/5/2;margin-top:8px;display:flex;flex-direction:column;gap:6px;align-items:stretch;}
     #gpalwrap #gcolors{margin:0;padding-top:0;border-top:0;}
     #gpalwrap #gdesigns{margin-top:0;}
     #gpalwrap #gtrims{margin-top:0;}
@@ -369,7 +371,7 @@
     .gview{min-height:0;overflow:hidden;}
     #ginfo{min-height:0;overflow-y:auto;}
     #gscroll{min-height:0;}
-    #gpalwrap{max-height:100px;overflow-y:auto;align-content:flex-start;}
+    #gpalwrap{max-height:140px;overflow-y:auto;}
     #gpreview{flex:0 0 auto;width:100%;height:56px;}
     .giname{font-size:13px;}
     .gview .gitype{display:none;}
@@ -788,7 +790,7 @@
     .gtabs{grid-area:2/2/3/3;margin:0 0 8px;}
     #gscroll{grid-area:3/2/4/3;min-height:0;}
     #gcolors{grid-area:4/1/5/2;margin-top:10px;}
-    #gpalwrap{grid-area:4/1/5/2;margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;}
+    #gpalwrap{grid-area:4/1/5/2;margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:stretch;}
     #gpalwrap #gcolors{margin:0;padding-top:0;border-top:0;}
     #gpalwrap #gdesigns{margin-top:0;}
     #gpalwrap #gtrims{margin-top:0;}
