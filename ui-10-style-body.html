@@ -170,6 +170,10 @@
   #gpalwrap{display:block;}
   #gdesigns{display:flex;align-items:center;gap:8px;margin-top:6px;}
   #glpal{display:flex;gap:5px;}
+  #gtrims{display:flex;align-items:center;gap:8px;margin-top:6px;}
+  #gtrim{display:flex;gap:5px;flex-wrap:wrap;}
+  .gswp2{min-width:34px;min-height:34px;border-radius:10px;}
+  #gcpal .gsw{min-width:34px;min-height:34px;border-radius:10px;}
   .gswp{font-size:11px;font-weight:900;color:#eaf2ff;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;flex:0 0 auto;}
   .gstat{margin-bottom:5px;}
   .gstat span{display:block;font-size:9px;letter-spacing:.14em;color:#8fa6c8;font-weight:800;margin-bottom:2px;}
@@ -359,6 +363,7 @@
     #gpalwrap{grid-area:4/1/5/2;margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;}
     #gpalwrap #gcolors{margin:0;padding-top:0;border-top:0;}
     #gpalwrap #gdesigns{margin-top:0;}
+    #gpalwrap #gtrims{margin-top:0;}
   #gclose{grid-area:4/2/5/3;margin-top:8px;align-self:end;justify-self:end;height:44px;min-height:44px;padding:0 20px;}
     /* landscape phones: the info column overflowed into the palette row and the CLOSE button stretched to the row height */
     .gview{min-height:0;overflow:hidden;}
@@ -786,6 +791,7 @@
     #gpalwrap{grid-area:4/1/5/2;margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;}
     #gpalwrap #gcolors{margin:0;padding-top:0;border-top:0;}
     #gpalwrap #gdesigns{margin-top:0;}
+    #gpalwrap #gtrims{margin-top:0;}
     #gclose{grid-area:4/2/5/3;margin-top:10px;}
     #glist{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-content:start;}
     #gscroll{overflow-x:hidden;}
@@ -1069,6 +1075,7 @@
       </div>
     </div>
     <div id="gpalwrap"><div id="gcolors"><span class="gclbl">COLOUR</span><div id="gcpal"></div></div>
+     <div id="gtrims"><span class="gclbl">ACCENT</span><div id="gtrim"></div></div>
      <div id="gdesigns"><span class="gclbl">DESIGN</span><div id="glpal"></div></div></div>
     <div id="upanel">
       <div class="uphead"><span>PERFORMANCE</span><span class="upwallet"><i class="coin"></i><span id="upcoins">0</span><b id="uplvl">LVL 1</b><button id="uback">BACK</button></span></div>

@@ -122,6 +122,14 @@
     { id: 3, n: "ROUNDEL" }
   ];
   function liveryOf(v) { return (SAVE.livery && SAVE.livery[v.id]) || 0; }
+  /* the accent colour is the second paint on the car: roof, rocker and the design lines. White by
+     default, because a two-tone with a white top is what every one of these cars wants first. */
+  var ACCENT_DEFAULT = "#eaf2ff";
+  function vehTrim(v) {
+    var t = SAVE.trim && SAVE.trim[v.id];
+    return (typeof t === "string" && t) ? t : ACCENT_DEFAULT;
+  }
+  function trimHex(v) { return parseInt(String(vehTrim(v)).replace("#", ""), 16) || 0xeaf2ff; }
   function stripeInk(hex) {
     var n = parseInt(String(hex).replace("#", ""), 16);
     var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
@@ -140,7 +148,7 @@
   }
 
   var SAVE = {
-    coins: 0, owned: ["hatch"], veh: "hatch", best: 0, bestBy: {}, colors: {}, livery: {}, rlvl: 1,
+    coins: 0, owned: ["hatch"], veh: "hatch", best: 0, bestBy: {}, colors: {}, livery: {}, trim: {}, rlvl: 1,
     adDate: "", adUsed: 0, runs: 0, boost: [], xp: 0,
     chars: ["rookie"], char: "rookie", theme: "sunset", accs: ["cap"], acc: "",
     upg: {}, stageBest: {}, comeback: false,
@@ -150,6 +158,8 @@
       this.owned = o ? String(o).split(",").filter(function (x) { return !!vehById(x); }) : ["hatch"];
       if (this.owned.indexOf("hatch") < 0) this.owned.push("hatch");
       try { this.colors = JSON.parse(store.get("tw_colors", "{}")) || {}; } catch (e) { this.colors = {}; }
+      try { this.trim = JSON.parse(store.get("tw_trim", "{}")) || {}; } catch (e) { this.trim = {}; }
+      if (!this.trim || typeof this.trim !== "object") this.trim = {};
       var ch = store.get("tw_chars", "rookie");
 
       var up = store.get("tw_upg", "");
@@ -194,6 +204,8 @@
       store.set("tw_boost", this.boost.join(","));
       store.set("tw_xp", this.xp);
       store.set("tw_colors", JSON.stringify(this.colors || {}));
+      store.set("tw_livery", JSON.stringify(this.livery || {}));
+      store.set("tw_trim", JSON.stringify(this.trim || {}));
       store.set("tw_chars", this.chars.join(","));
       store.set("tw_upg", JSON.stringify(this.upg || {}));
       store.set("tw_char", this.char);

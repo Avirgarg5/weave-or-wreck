@@ -194,13 +194,13 @@
   }
 
   function populateStudioCar(st, opts) {
-    var key = (opts.body || "hatch") + ":" + (opts.color || 0);
+    var key = (opts.body || "hatch") + ":" + (opts.color || 0) + ":" + (opts.trim || 0) + ":" + (opts.livery || 0);
     var mk = MODEL[(opts.body || "hatch")] || "hatch";
     if (key !== st.key || (st.car && !st.car.userData.glb && CARS[mk])) {
       if (st.key && key !== st.key) st.t = 0;
       st.key = key;
       if (st.car) { st.tt.remove(st.car); disposeTree(st.car); }
-      st.car = makeCar(opts.color || 0x4deaff, 0x0a2a38, 1, opts.body || "hatch", true, 1, opts.livery || 0);
+      st.car = makeCar(opts.color || 0x4deaff, 0x0a2a38, 1, opts.body || "hatch", true, 1, opts.livery || 0, opts.trim);
       st.car.position.set(0, 0.02, 0);
       st.car.traverse(function (n) {
         if (n.isMesh && n.material && !n.material.transparent) n.castShadow = true;

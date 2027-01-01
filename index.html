@@ -181,6 +181,10 @@ window.frl = function (k, dt) { var d = Math.max(0, Math.min(0.25, dt || 0)); re
   #gpalwrap{display:block;}
   #gdesigns{display:flex;align-items:center;gap:8px;margin-top:6px;}
   #glpal{display:flex;gap:5px;}
+  #gtrims{display:flex;align-items:center;gap:8px;margin-top:6px;}
+  #gtrim{display:flex;gap:5px;flex-wrap:wrap;}
+  .gswp2{min-width:34px;min-height:34px;border-radius:10px;}
+  #gcpal .gsw{min-width:34px;min-height:34px;border-radius:10px;}
   .gswp{font-size:11px;font-weight:900;color:#eaf2ff;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;flex:0 0 auto;}
   .gstat{margin-bottom:5px;}
   .gstat span{display:block;font-size:9px;letter-spacing:.14em;color:#8fa6c8;font-weight:800;margin-bottom:2px;}
@@ -370,6 +374,7 @@ window.frl = function (k, dt) { var d = Math.max(0, Math.min(0.25, dt || 0)); re
     #gpalwrap{grid-area:4/1/5/2;margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;}
     #gpalwrap #gcolors{margin:0;padding-top:0;border-top:0;}
     #gpalwrap #gdesigns{margin-top:0;}
+    #gpalwrap #gtrims{margin-top:0;}
   #gclose{grid-area:4/2/5/3;margin-top:8px;align-self:end;justify-self:end;height:44px;min-height:44px;padding:0 20px;}
     /* landscape phones: the info column overflowed into the palette row and the CLOSE button stretched to the row height */
     .gview{min-height:0;overflow:hidden;}
@@ -797,6 +802,7 @@ window.frl = function (k, dt) { var d = Math.max(0, Math.min(0.25, dt || 0)); re
     #gpalwrap{grid-area:4/1/5/2;margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;}
     #gpalwrap #gcolors{margin:0;padding-top:0;border-top:0;}
     #gpalwrap #gdesigns{margin-top:0;}
+    #gpalwrap #gtrims{margin-top:0;}
     #gclose{grid-area:4/2/5/3;margin-top:10px;}
     #glist{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-content:start;}
     #gscroll{overflow-x:hidden;}
@@ -1080,6 +1086,7 @@ window.frl = function (k, dt) { var d = Math.max(0, Math.min(0.25, dt || 0)); re
       </div>
     </div>
     <div id="gpalwrap"><div id="gcolors"><span class="gclbl">COLOUR</span><div id="gcpal"></div></div>
+     <div id="gtrims"><span class="gclbl">ACCENT</span><div id="gtrim"></div></div>
      <div id="gdesigns"><span class="gclbl">DESIGN</span><div id="glpal"></div></div></div>
     <div id="upanel">
       <div class="uphead"><span>PERFORMANCE</span><span class="upwallet"><i class="coin"></i><span id="upcoins">0</span><b id="uplvl">LVL 1</b><button id="uback">BACK</button></span></div>
@@ -6923,7 +6930,7 @@ window.GLTFLoader = GLTFLoader;
 })();
 
 </script>
-<script>window.RACE_BUILD="2.1.35";window.RACE_BUILD_DATE="2026-12-31";</script>
+<script>window.RACE_BUILD="2.1.36";window.RACE_BUILD_DATE="2027-01-01";</script>
 <script>window.__GLB={classichq:"cars/classichq.glb",hatch:"cars/hatch.glb",coupe:"cars/coupe.glb",supercar:"cars/supercar.glb",muscle:"cars/muscle.glb",sedan:"cars/sedan.glb",boxtruck:"cars/boxtruck.glb",classiccoupe:"cars/classiccoupe.glb",hypercar:"cars/hypercar.glb"};window.__GLBQ={hatch:1.0,coupe:1.0,supercar:1.0};</script>
 <script>
 /* ===== TRACK: a real path through the world - long straights joined by 2 wide 180-degree sweepers =====
@@ -9273,35 +9280,67 @@ function gfxSunScreen(renderer, cam) {
     __livTex[key] = tex;
     return tex;
   }
-  function makeCarPaint(color, mul, doubleSided, livery) {
+  function makeCarPaint(color, mul, doubleSided, livery, trim) {
     var ptx = paintTextures();
     var baseCol = new T.Color(color);
     if (mul && mul !== 1) baseCol.multiplyScalar(mul);
     var paint = new T.MeshPhysicalMaterial({
       color: baseCol,
-      /* tuned on the live build: car paint is authored darker than it looks, the sun adds the rest back.
-         high metalness + a hot environment wash the swatch out to pale mint, so keep these where the
-         approved coupe measured 130,180,152 and the race car 119,178,148 at paintMul 1.52 */
-      metalness: 0.35,
-      roughness: 0.30,
-      clearcoat: 0.8,
-      clearcoatRoughness: 0.04,
+      /* Colour has to READ as the swatch. A hot studio environment at high metalness was washing every
+         swatch out to the same pale mint, so the metal and the environment are dialled down and the base
+         colour carries the paint; the clearcoat and the flake still give it the wet look. */
+      metalness: 0.18,
+      roughness: 0.26,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.03,
       clearcoatNormalMap: gfxFlakeTex(),
       clearcoatNormalScale: new T.Vector2(0.18, 0.18),
-      reflectivity: 1.0,
-      envMapIntensity: 0.85,
+      reflectivity: 0.85,
+      envMapIntensity: 0.42,
       roughnessMap: ptx.rough,
       normalMap: ptx.normal,
       normalScale: new T.Vector2(0.18, 0.18),
       side: doubleSided ? T.DoubleSide : T.FrontSide
     });
     paint.name = "body";
-    if (livery) { try { paint.map = liveryTexture(color, livery); } catch (e) {} }
+    /* the accent colour and the design are painted in the shader, not with a UV map: the glb bodies carry
+       an atlas UV layout, so a striped texture landed as noise. Position in object space is exact on every
+       body, and uMinY/uMaxY/uHalfW are filled in per mesh once the geometry is known. */
+    var uni = {
+      uTrim: { value: new T.Color(trim === undefined || trim === null ? color : trim) },
+      uTone: { value: (trim === undefined || trim === null || trim === false) ? 0 : 1 },
+      uPat: { value: livery || 0 },
+      uMinY: { value: 0 }, uMaxY: { value: 1 }, uHalfW: { value: 1 }
+    };
+    paint.userData.uni = uni;
     GFX.paints.push(paint);
     if (GFX.probe) {
       try { GFX.probeTex = GFX.probe.renderTarget.texture; } catch (e) {}
     }
     paint.onBeforeCompile = function (sh) {
+      sh.uniforms.uTrim = uni.uTrim; sh.uniforms.uTone = uni.uTone; sh.uniforms.uPat = uni.uPat;
+      sh.uniforms.uMinY = uni.uMinY; sh.uniforms.uMaxY = uni.uMaxY; sh.uniforms.uHalfW = uni.uHalfW;
+      sh.vertexShader = "varying vec3 vObjP;\n" + sh.vertexShader.replace("#include <begin_vertex>",
+        "#include <begin_vertex>\n  vObjP = position;");
+      sh.fragmentShader = "varying vec3 vObjP;\nuniform vec3 uTrim;\nuniform float uTone;\n" +
+        "uniform float uPat;\nuniform float uMinY;\nuniform float uMaxY;\nuniform float uHalfW;\n" +
+        sh.fragmentShader.replace("#include <color_fragment>",
+        "#include <color_fragment>\n" +
+        "  float _hf = (vObjP.y - uMinY) / max(0.001, uMaxY - uMinY);\n" +
+        "  float _sd = abs(vObjP.x) / max(0.08, uHalfW);\n" +
+        "  float _k = 0.0;\n" +
+        "  if (uPat < 0.5) {\n" +
+        "    _k = max(smoothstep(0.64, 0.70, _hf), 1.0 - smoothstep(0.10, 0.16, _hf));\n" +
+        "  } else if (uPat < 1.5) {\n" +
+        "    float _s1 = 1.0 - smoothstep(0.06, 0.11, _sd);\n" +
+        "    float _s2 = smoothstep(0.24, 0.29, _sd) * (1.0 - smoothstep(0.38, 0.43, _sd));\n" +
+        "    _k = max(_s1, _s2) * smoothstep(0.28, 0.38, _hf);\n" +
+        "  } else if (uPat < 2.5) {\n" +
+        "    _k = smoothstep(0.56, 0.63, _sd) * smoothstep(0.16, 0.24, _hf) * (1.0 - smoothstep(0.60, 0.68, _hf));\n" +
+        "  } else {\n" +
+        "    _k = smoothstep(0.68, 0.74, _hf);\n" +
+        "  }\n" +
+        "  diffuseColor.rgb = mix(diffuseColor.rgb, uTrim, clamp(_k, 0.0, 1.0) * uTone);");
       sh.fragmentShader = sh.fragmentShader.replace("#include <output_fragment>",
         "vec3 _vN = normalize(vNormal);\n" +
         "vec3 _vV = normalize(vViewPosition);\n" +
@@ -9315,12 +9354,25 @@ function gfxSunScreen(renderer, cam) {
     return paint;
   }
 
-  function makeCarProcedural(color, dark, scale, bodyName) {
+  /* every painted mesh tells its material how tall and how wide the body is, so the design lines sit in
+     the same place on a hatch, a sedan and a hypercar */
+  function paintBounds(geo, mat) {
+    try {
+      if (!geo || !mat || !mat.userData || !mat.userData.uni) return;
+      if (!geo.boundingBox) geo.computeBoundingBox();
+      var bb = geo.boundingBox, u = mat.userData.uni;
+      if (!bb || !isFinite(bb.min.y) || !isFinite(bb.max.y) || bb.max.y - bb.min.y < 0.02) return;
+      u.uMinY.value = bb.min.y; u.uMaxY.value = bb.max.y;
+      u.uHalfW.value = Math.max(0.08, Math.max(Math.abs(bb.min.x), Math.abs(bb.max.x)));
+    } catch (e) {}
+  }
+
+  function makeCarProcedural(color, dark, scale, bodyName, trim, livery) {
     var b = BODIES[bodyName] || BODIES.hatch;
     var isVan = b.spoilerStyle === "none";
     var g = new T.Group();
     var ctex = carbonTextures();
-    var paint = makeCarPaint(color, 1, false);
+    var paint = makeCarPaint(color, 1, false, livery || 0, trim);
     var satinBlackTrim = new T.MeshStandardMaterial({ color: dark || 0x12151b, metalness: 0.22, roughness: 0.48, envMapIntensity: 0.85 });
     var matteCarbon = new T.MeshPhysicalMaterial({
       color: 0x20252d, map: ctex.map, normalMap: ctex.normal, normalScale: new T.Vector2(0.45, 0.45),
@@ -9333,7 +9385,9 @@ function gfxSunScreen(renderer, cam) {
       transparent: true, opacity: 0.82, envMapIntensity: 0.9
     });
 
-    var body = new T.Mesh(bodyGeo(b), paint); g.add(body);
+    var bodyGeoM = bodyGeo(b);
+    var body = new T.Mesh(bodyGeoM, paint); g.add(body);
+    paintBounds(bodyGeoM, paint);
 
     /* Body kit: front splitter, side skirts, diffuser, performance spoiler */
     if (!isVan) {
@@ -9782,7 +9836,7 @@ function gfxSunScreen(renderer, cam) {
     return before;
   }
 
-  function makeCar(color, dark, scale, bodyName, cheap, paintMul, livery) {
+  function makeCar(color, dark, scale, bodyName, cheap, paintMul, livery, trim) {
     var name = BODIES[bodyName] ? bodyName : "hatch";
     var mk = MODEL[name];
     if (!mk) { try { console.error("[cars] unknown body key '" + name + "' - no model mapped, falling back to hatch"); } catch (e) {} mk = "hatch"; }
@@ -9797,24 +9851,25 @@ function gfxSunScreen(renderer, cam) {
       var _bb = new T.Box3().setFromObject(m);
       if (isFinite(_bb.min.y) && Math.abs(_bb.min.y) > 0.01) m.position.y -= _bb.min.y;
     } catch (e) {}
-    var wheels = [], tailMats = [];
+    var wheels = [], tailMats = [], paintedAny = false;
     m.traverse(function (n) {
       if (n.isMesh && n.material) {
         var toPaint = function (src2) {
           if (!src2) return null;
           if (!(src2.name === "body" || /paint/i.test(src2.name || ""))) return null;
-          var paint = makeCarPaint(color, 0.35 * (paintMul || 1), false, livery);
+          var paint = makeCarPaint(color, 0.35 * (paintMul || 1), false, livery, trim);
+          paintedAny = true;
           paint.transparent = !!src2.transparent;
           paint.opacity = src2.opacity === undefined ? 1 : src2.opacity;
           return paint;
         };
         if (Array.isArray(n.material)) {
           var arr = n.material.slice(), changed = false;
-          for (var ai = 0; ai < arr.length; ai++) { var pp = toPaint(arr[ai]); if (pp) { arr[ai] = pp; changed = true; } }
+          for (var ai = 0; ai < arr.length; ai++) { var pp = toPaint(arr[ai]); if (pp) { arr[ai] = pp; paintBounds(n.geometry, pp); changed = true; } }
           if (changed) n.material = arr;
         } else {
           var pp2 = toPaint(n.material);
-          if (pp2) n.material = pp2;
+          if (pp2) { n.material = pp2; paintBounds(n.geometry, pp2); }
         }
       }
       if (n.isMesh && n.material && n.material.name === "carbon") {
@@ -9850,6 +9905,25 @@ function gfxSunScreen(renderer, cam) {
         wheels.push(n);
       }
     });
+    /* some of the nine bodies name their paint material something else entirely, and those cars were
+       still shipping the old flat colour. If nothing above claimed a paint slot, the biggest opaque
+       mesh that is not glass, wheel, lamp, chrome or trim becomes the painted body. */
+    if (!paintedAny) {
+      var bigN = null, bigC = 0;
+      m.traverse(function (n) {
+        if (!n.isMesh || !n.geometry || !n.material) return;
+        var m0 = Array.isArray(n.material) ? n.material[0] : n.material;
+        var nm0 = (m0 && m0.name) || "";
+        if (/glass|window|tire|tyre|rim|chrome|lamp|light|mirror|leather|interior|trim|wheel|brake|caliper|tail/i.test(nm0)) return;
+        var c0 = (n.geometry.attributes && n.geometry.attributes.position && n.geometry.attributes.position.count) || 0;
+        if (c0 > bigC) { bigC = c0; bigN = n; }
+      });
+      if (bigN) {
+        var fb = makeCarPaint(color, 0.35 * (paintMul || 1), false, livery, trim);
+        bigN.material = fb;
+        paintBounds(bigN.geometry, fb);
+      }
+    }
     m.traverse(function (n) {
       if (!n.isMesh || !n.material) return;
       var mats = Array.isArray(n.material) ? n.material : [n.material];
@@ -10140,7 +10214,7 @@ function gfxSunScreen(renderer, cam) {
     if (!S.menu && window.showStageBanner) { try { window.showStageBanner(S.stage); } catch (e) {} }
     var LK = look();
     var colors = [0x4deaff, 0xff3fb0, 0x8cff78, 0xffcf5e, 0xff6aa8, 0xb48cff];
-    S.me = makeCar(opts.color || colors[0], 0x0a2a38, 1, opts.body || "hatch", true, 1.52, opts.livery || 0);
+    S.me = makeCar(opts.color || colors[0], 0x0a2a38, 1, opts.body || "hatch", true, 1.52, opts.livery || 0, opts.trim);
     S.playerBody = opts.body || "hatch";
     S.me.position.set(S.off, 0, 0);
     if (S.me.userData.glow) {
@@ -10963,13 +11037,13 @@ function gfxSunScreen(renderer, cam) {
   }
 
   function populateStudioCar(st, opts) {
-    var key = (opts.body || "hatch") + ":" + (opts.color || 0);
+    var key = (opts.body || "hatch") + ":" + (opts.color || 0) + ":" + (opts.trim || 0) + ":" + (opts.livery || 0);
     var mk = MODEL[(opts.body || "hatch")] || "hatch";
     if (key !== st.key || (st.car && !st.car.userData.glb && CARS[mk])) {
       if (st.key && key !== st.key) st.t = 0;
       st.key = key;
       if (st.car) { st.tt.remove(st.car); disposeTree(st.car); }
-      st.car = makeCar(opts.color || 0x4deaff, 0x0a2a38, 1, opts.body || "hatch", true, 1, opts.livery || 0);
+      st.car = makeCar(opts.color || 0x4deaff, 0x0a2a38, 1, opts.body || "hatch", true, 1, opts.livery || 0, opts.trim);
       st.car.position.set(0, 0.02, 0);
       st.car.traverse(function (n) {
         if (n.isMesh && n.material && !n.material.transparent) n.castShadow = true;
@@ -11607,6 +11681,14 @@ window.RACE3D = {
     { id: 3, n: "ROUNDEL" }
   ];
   function liveryOf(v) { return (SAVE.livery && SAVE.livery[v.id]) || 0; }
+  /* the accent colour is the second paint on the car: roof, rocker and the design lines. White by
+     default, because a two-tone with a white top is what every one of these cars wants first. */
+  var ACCENT_DEFAULT = "#eaf2ff";
+  function vehTrim(v) {
+    var t = SAVE.trim && SAVE.trim[v.id];
+    return (typeof t === "string" && t) ? t : ACCENT_DEFAULT;
+  }
+  function trimHex(v) { return parseInt(String(vehTrim(v)).replace("#", ""), 16) || 0xeaf2ff; }
   function stripeInk(hex) {
     var n = parseInt(String(hex).replace("#", ""), 16);
     var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
@@ -11625,7 +11707,7 @@ window.RACE3D = {
   }
 
   var SAVE = {
-    coins: 0, owned: ["hatch"], veh: "hatch", best: 0, bestBy: {}, colors: {}, livery: {}, rlvl: 1,
+    coins: 0, owned: ["hatch"], veh: "hatch", best: 0, bestBy: {}, colors: {}, livery: {}, trim: {}, rlvl: 1,
     adDate: "", adUsed: 0, runs: 0, boost: [], xp: 0,
     chars: ["rookie"], char: "rookie", theme: "sunset", accs: ["cap"], acc: "",
     upg: {}, stageBest: {}, comeback: false,
@@ -11635,6 +11717,8 @@ window.RACE3D = {
       this.owned = o ? String(o).split(",").filter(function (x) { return !!vehById(x); }) : ["hatch"];
       if (this.owned.indexOf("hatch") < 0) this.owned.push("hatch");
       try { this.colors = JSON.parse(store.get("tw_colors", "{}")) || {}; } catch (e) { this.colors = {}; }
+      try { this.trim = JSON.parse(store.get("tw_trim", "{}")) || {}; } catch (e) { this.trim = {}; }
+      if (!this.trim || typeof this.trim !== "object") this.trim = {};
       var ch = store.get("tw_chars", "rookie");
 
       var up = store.get("tw_upg", "");
@@ -11679,6 +11763,8 @@ window.RACE3D = {
       store.set("tw_boost", this.boost.join(","));
       store.set("tw_xp", this.xp);
       store.set("tw_colors", JSON.stringify(this.colors || {}));
+      store.set("tw_livery", JSON.stringify(this.livery || {}));
+      store.set("tw_trim", JSON.stringify(this.trim || {}));
       store.set("tw_chars", this.chars.join(","));
       store.set("tw_upg", JSON.stringify(this.upg || {}));
       store.set("tw_char", this.char);
@@ -12444,7 +12530,7 @@ window.RACE3D = {
     var _hv = vehicle();
     if (window.RACE3D && RACE3D.heroShow && _hv.type === "car") {
       var hc = vehCol(_hv);
-      RACE3D.heroShow(cvs, { color: parseInt(String(hc.a).replace("#", ""), 16) || 0x4deaff, body: previewBody(_hv) });
+      RACE3D.heroShow(cvs, { color: parseInt(String(hc.a).replace("#", ""), 16) || 0x4deaff, body: previewBody(_hv), trim: trimHex(_hv), livery: liveryOf(_hv) });
       return;
     }
     /* bikes have no 3D body yet, so they keep the flat preview rather than a car standing in for one */
@@ -12564,6 +12650,29 @@ window.RACE3D = {
         SAVE.save();
         buildGarage();
         Snd.pickup();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function buildTrimPalette() {
+    var box = document.getElementById("gtrim");
+    if (!box) return;
+    box.innerHTML = "";
+    var v = vehicle();
+    var cur = String(vehTrim(v)).toLowerCase();
+    PALETTE.forEach(function (hex) {
+      var b = document.createElement("button");
+      b.className = "gsw gswp2" + (String(hex).toLowerCase() === cur ? " on" : "");
+      b.style.background = hex;
+      b.title = "Accent " + hex;
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (!SAVE.trim) SAVE.trim = {};
+        SAVE.trim[vehicle().id] = hex;
+        SAVE.save();
+        applyVehicle();
+        buildGarage();
       });
       box.appendChild(b);
     });
@@ -12911,6 +13020,7 @@ window.RACE3D = {
     elGcoins.textContent = SAVE.coins;
     setGarageTab(gTab);
     buildColorPalette();
+    buildTrimPalette();
     buildLiveryPicker();
     buildLists();
     drawGaragePreview();
@@ -14352,7 +14462,7 @@ window.RACE3D = {
     /* a stage that was not cleared last time pays back a shield on this one */
     var _cbShield = !!SAVE.comeback;
     if (_cbShield) { SAVE.comeback = false; try { SAVE.save(); } catch (e) {} }
-    RACE3D.start({ stage: stage, maxSpeed: maxSpeed, slow: hasBoost("slowmo"), shield: hasBoost("shield") || _cbShield, dbl: hasBoost("dblcoin"), color: colHex, body: bodyFor(v), livery: liveryOf(v), nitro: (SAVE.upg && SAVE.upg.nitro) || 0,
+    RACE3D.start({ stage: stage, maxSpeed: maxSpeed, slow: hasBoost("slowmo"), shield: hasBoost("shield") || _cbShield, dbl: hasBoost("dblcoin"), color: colHex, body: bodyFor(v), livery: liveryOf(v), trim: trimHex(v), nitro: (SAVE.upg && SAVE.upg.nitro) || 0,
       tune: { steer: 1 + 0.07 * upgRank("tyres"), accel: 1 + 0.10 * upgRank("turbo"), grip: 1 + 0.05 * upgRank("susp"), armor: upgRank("body") },
       onHud: race3dHud, onFinish: race3dFinish });
   }

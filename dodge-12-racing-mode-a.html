@@ -584,7 +584,7 @@
     /* a stage that was not cleared last time pays back a shield on this one */
     var _cbShield = !!SAVE.comeback;
     if (_cbShield) { SAVE.comeback = false; try { SAVE.save(); } catch (e) {} }
-    RACE3D.start({ stage: stage, maxSpeed: maxSpeed, slow: hasBoost("slowmo"), shield: hasBoost("shield") || _cbShield, dbl: hasBoost("dblcoin"), color: colHex, body: bodyFor(v), livery: liveryOf(v), nitro: (SAVE.upg && SAVE.upg.nitro) || 0,
+    RACE3D.start({ stage: stage, maxSpeed: maxSpeed, slow: hasBoost("slowmo"), shield: hasBoost("shield") || _cbShield, dbl: hasBoost("dblcoin"), color: colHex, body: bodyFor(v), livery: liveryOf(v), trim: trimHex(v), nitro: (SAVE.upg && SAVE.upg.nitro) || 0,
       tune: { steer: 1 + 0.07 * upgRank("tyres"), accel: 1 + 0.10 * upgRank("turbo"), grip: 1 + 0.05 * upgRank("susp"), armor: upgRank("body") },
       onHud: race3dHud, onFinish: race3dFinish });
   }

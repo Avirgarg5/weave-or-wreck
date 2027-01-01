@@ -1,3 +1,18 @@
+## 2.1.36 - 1 Jan 2027
+
+- Cars are two-tone and the paint finally reads as the colour you picked. The paint was running at
+ metalness 0.35 with a hot studio environment at envMapIntensity 0.85, which washed every swatch out
+ to the same pale mint; metal is down to 0.18 and the environment to 0.42, and the clearcoat carries
+ the gloss instead. Base colour now shows as red, blue, green and the rest.
+- A second paint, ACCENT, per car, with its own swatch row in the garage PAINT tab and its own saved
+ value (tw_trim). Default white.
+- Designs are painted in the shader from object-space position instead of a striped UV texture, which
+ could never land on these glb bodies (atlas UVs). STOCK is the two-tone (accent roof and rocker),
+ TWIN STRIPE, SIDE FLASH and ROOF use the accent colour. Lines are placed from each mesh's own height
+ and half-width, so they sit the same way on a hatch, a sedan and a hypercar.
+- Cars whose paint material was not named body/paint were still shipping the old flat colour; the
+ biggest opaque non-glass mesh now becomes the painted body when nothing else claims it.
+
 ## 2.1.28 - 30 Dec 2026
 
 - Starting a race no longer rebuilds the world. The built world is cached per stage and reused, so the

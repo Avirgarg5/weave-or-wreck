@@ -51,7 +51,7 @@
     if (!S.menu && window.showStageBanner) { try { window.showStageBanner(S.stage); } catch (e) {} }
     var LK = look();
     var colors = [0x4deaff, 0xff3fb0, 0x8cff78, 0xffcf5e, 0xff6aa8, 0xb48cff];
-    S.me = makeCar(opts.color || colors[0], 0x0a2a38, 1, opts.body || "hatch", true, 1.52, opts.livery || 0);
+    S.me = makeCar(opts.color || colors[0], 0x0a2a38, 1, opts.body || "hatch", true, 1.52, opts.livery || 0, opts.trim);
     S.playerBody = opts.body || "hatch";
     S.me.position.set(S.off, 0, 0);
     if (S.me.userData.glow) {

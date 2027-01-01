@@ -127,7 +127,7 @@
     var _hv = vehicle();
     if (window.RACE3D && RACE3D.heroShow && _hv.type === "car") {
       var hc = vehCol(_hv);
-      RACE3D.heroShow(cvs, { color: parseInt(String(hc.a).replace("#", ""), 16) || 0x4deaff, body: previewBody(_hv) });
+      RACE3D.heroShow(cvs, { color: parseInt(String(hc.a).replace("#", ""), 16) || 0x4deaff, body: previewBody(_hv), trim: trimHex(_hv), livery: liveryOf(_hv) });
       return;
     }
     /* bikes have no 3D body yet, so they keep the flat preview rather than a car standing in for one */
@@ -247,6 +247,29 @@
         SAVE.save();
         buildGarage();
         Snd.pickup();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function buildTrimPalette() {
+    var box = document.getElementById("gtrim");
+    if (!box) return;
+    box.innerHTML = "";
+    var v = vehicle();
+    var cur = String(vehTrim(v)).toLowerCase();
+    PALETTE.forEach(function (hex) {
+      var b = document.createElement("button");
+      b.className = "gsw gswp2" + (String(hex).toLowerCase() === cur ? " on" : "");
+      b.style.background = hex;
+      b.title = "Accent " + hex;
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (!SAVE.trim) SAVE.trim = {};
+        SAVE.trim[vehicle().id] = hex;
+        SAVE.save();
+        applyVehicle();
+        buildGarage();
       });
       box.appendChild(b);
     });

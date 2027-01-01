@@ -254,7 +254,7 @@
     return before;
   }
 
-  function makeCar(color, dark, scale, bodyName, cheap, paintMul, livery) {
+  function makeCar(color, dark, scale, bodyName, cheap, paintMul, livery, trim) {
     var name = BODIES[bodyName] ? bodyName : "hatch";
     var mk = MODEL[name];
     if (!mk) { try { console.error("[cars] unknown body key '" + name + "' - no model mapped, falling back to hatch"); } catch (e) {} mk = "hatch"; }
@@ -269,24 +269,25 @@
       var _bb = new T.Box3().setFromObject(m);
       if (isFinite(_bb.min.y) && Math.abs(_bb.min.y) > 0.01) m.position.y -= _bb.min.y;
     } catch (e) {}
-    var wheels = [], tailMats = [];
+    var wheels = [], tailMats = [], paintedAny = false;
     m.traverse(function (n) {
       if (n.isMesh && n.material) {
         var toPaint = function (src2) {
           if (!src2) return null;
           if (!(src2.name === "body" || /paint/i.test(src2.name || ""))) return null;
-          var paint = makeCarPaint(color, 0.35 * (paintMul || 1), false, livery);
+          var paint = makeCarPaint(color, 0.35 * (paintMul || 1), false, livery, trim);
+          paintedAny = true;
           paint.transparent = !!src2.transparent;
           paint.opacity = src2.opacity === undefined ? 1 : src2.opacity;
           return paint;
         };
         if (Array.isArray(n.material)) {
           var arr = n.material.slice(), changed = false;
-          for (var ai = 0; ai < arr.length; ai++) { var pp = toPaint(arr[ai]); if (pp) { arr[ai] = pp; changed = true; } }
+          for (var ai = 0; ai < arr.length; ai++) { var pp = toPaint(arr[ai]); if (pp) { arr[ai] = pp; paintBounds(n.geometry, pp); changed = true; } }
           if (changed) n.material = arr;
         } else {
           var pp2 = toPaint(n.material);
-          if (pp2) n.material = pp2;
+          if (pp2) { n.material = pp2; paintBounds(n.geometry, pp2); }
         }
       }
       if (n.isMesh && n.material && n.material.name === "carbon") {
@@ -322,6 +323,25 @@
         wheels.push(n);
       }
     });
+    /* some of the nine bodies name their paint material something else entirely, and those cars were
+       still shipping the old flat colour. If nothing above claimed a paint slot, the biggest opaque
+       mesh that is not glass, wheel, lamp, chrome or trim becomes the painted body. */
+    if (!paintedAny) {
+      var bigN = null, bigC = 0;
+      m.traverse(function (n) {
+        if (!n.isMesh || !n.geometry || !n.material) return;
+        var m0 = Array.isArray(n.material) ? n.material[0] : n.material;
+        var nm0 = (m0 && m0.name) || "";
+        if (/glass|window|tire|tyre|rim|chrome|lamp|light|mirror|leather|interior|trim|wheel|brake|caliper|tail/i.test(nm0)) return;
+        var c0 = (n.geometry.attributes && n.geometry.attributes.position && n.geometry.attributes.position.count) || 0;
+        if (c0 > bigC) { bigC = c0; bigN = n; }
+      });
+      if (bigN) {
+        var fb = makeCarPaint(color, 0.35 * (paintMul || 1), false, livery, trim);
+        bigN.material = fb;
+        paintBounds(bigN.geometry, fb);
+      }
+    }
     m.traverse(function (n) {
       if (!n.isMesh || !n.material) return;
       var mats = Array.isArray(n.material) ? n.material : [n.material];
