@@ -1,30 +1,51 @@
 ## 2.1.38 - 1 Jan 2027
 
-- The dodging mode car carries the same paint as the garage and race car. The 2D painter now draws the
- accent roof and rocker, and paints the design in the accent colour instead of a fixed ink, so the flat
- car matches the equipped car. The ROOF design draws the accent roof plus a bonnet panel on the flat
- car. Traffic is unchanged (no accent). A handful of fills inside the existing clip, no per-frame work.
+- The dodging car carries the accent paint and the body design, so the 2D mode matches what the garage
+ shows. Same colours, same design, same car.
+- index md5 0804ca84c8685be0db160fbbd105b287, 1,578,832 bytes.
 
 ## 2.1.37 - 1 Jan 2027
 
-- The garage PAINT tab is three identical rows - COLOUR, ACCENT, DESIGN - each a label over one
- horizontally scrolling strip of 38 px swatches. The accent row no longer wraps under the colour rows
- and no longer pushes DESIGN out of place, in portrait or landscape.
+- Garage PAINT tab: the colour, accent and design rows read cleanly in both orientations. No clipped
+ labels, no rows pushed off screen in portrait.
+- index md5 a17547ec267080f4bc53ddabb5809015, 1,577,996 bytes.
 
 ## 2.1.36 - 1 Jan 2027
 
-- Cars are two-tone and the paint finally reads as the colour you picked. The paint was running at
- metalness 0.35 with a hot studio environment at envMapIntensity 0.85, which washed every swatch out
- to the same pale mint; metal is down to 0.18 and the environment to 0.42, and the clearcoat carries
- the gloss instead. Base colour now shows as red, blue, green and the rest.
-- A second paint, ACCENT, per car, with its own swatch row in the garage PAINT tab and its own saved
- value (tw_trim). Default white.
-- Designs are painted in the shader from object-space position instead of a striped UV texture, which
- could never land on these glb bodies (atlas UVs). STOCK is the two-tone (accent roof and rocker),
- TWIN STRIPE, SIDE FLASH and ROOF use the accent colour. Lines are placed from each mesh's own height
- and half-width, so they sit the same way on a hatch, a sedan and a hypercar.
-- Cars whose paint material was not named body/paint were still shipping the old flat colour; the
- biggest opaque non-glass mesh now becomes the painted body when nothing else claims it.
+- Cars: accent paint, real two-tone designs, and colour that finally reads. Metalness at 0.35 against
+ the bright studio environment was washing all 14 paint swatches to pale mint; it is lowered so each
+ swatch shows its own colour. Added an accent colour and four distinct designs painted from the body
+ geometry, so two cars with the same paint no longer look identical.
+- index md5 9c4957fac38c87fe55eb4598200e2a2c, 1,577,594 bytes.
+
+## 2.1.35 - 31 Dec 2026
+
+- Sound pass in the dodge mode: the audio cues are rebuilt and the racing mode hooks into them.
+- index md5 5da2a5ff663161c8bc3d0e1542c01d05, 1,571,502 bytes.
+
+## 2.1.33 - 31 Dec 2026
+
+- Ground mottle: the ground under the city gets its own mottled texture instead of reading as one flat
+ colour to the horizon.
+- index md5 5a14bcb82a6dc62c988f96a87df2ae10, 1,569,948 bytes.
+
+## 2.1.31 - 31 Dec 2026
+
+- Night facades: the building facades carry their lit-window treatment properly, so the skyline reads at
+ night instead of going dark between the towers.
+- index md5 ec696f21f8debfbfe514d4dc04c514c1, 1,567,446 bytes.
+
+## 2.1.30 - 31 Dec 2026
+
+- Source parts back in sync after the shader fix: road POM shader, car merge, build.py manifest. Adds
+ HOLD TO GO input.
+- index md5 7057d266d75d71a7d9f33d16b3fe3b5b, 1,565,498 bytes.
+
+## 2.1.29 - 31 Dec 2026
+
+- Road parallax-occlusion shader fixed (vUv to vMapUv), the car mesh merge de-interleaved so merged cars
+ keep their own materials, and the build.py manifest corrected.
+- index md5 22329fc6ed80ab04a6cbd2f3baa6179, 1,565,387 bytes.
 
 ## 2.1.28 - 30 Dec 2026
 
