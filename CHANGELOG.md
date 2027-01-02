@@ -1,3 +1,11 @@
+## 2.1.39 - 2 Jan 2027
+
+- The engine is audible on a phone. It was two oscillators at 48 and 71 Hz behind a 260 Hz lowpass,
+ a band a phone speaker cannot produce, so the car was silent at rest and at low speed however loud
+ the master gain was. A third harmonic at 3.1x the fundamental now runs through the same filter, the
+ lowpass floor is up from 230 to 480 Hz, and the engine gain is up from 0.05 to 0.075.
+- index md5 c9e6dd320d25dc1c571425e1db6c9715, 1,579,356 bytes.
+
 ## 2.1.38 - 1 Jan 2027
 
 - The dodging car carries the accent paint and the body design, so the 2D mode matches what the garage
